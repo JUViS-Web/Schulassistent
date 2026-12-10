@@ -104,3 +104,10 @@ input:focus { border-color: #6b8ed1; box-shadow: 0 0 0 3px rgba(70,112,190,.12);
   .timetable-lesson span { color: #b0bfd7; }
   .timetable-lesson.is-cancelled { background: #3b301c; border-color: #705b30; border-left-color: #c99a3b; }
 }
+
+.week-navigation{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.55)}
+.week-range{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:14px}
+.week-nav-button{width:42px;height:42px;border:1px solid var(--line);border-radius:12px;background:#e8effd;color:#264d95;font-size:27px;line-height:1;cursor:pointer}
+.timetable-empty{padding:18px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:13px;line-height:1.5}
+.timetable-grid{grid-template-columns:78px repeat(5,minmax(132px,1fr));min-width:740px}
+@media(prefers-color-scheme:dark){.week-navigation{background:#17243a}.week-nav-button{background:#263d64;color:#dce8ff}}
