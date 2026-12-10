@@ -7,7 +7,7 @@
   <meta name="description" content="Schulassistent – persönlicher Stundenplan und Schulalltag">
   <title>Schulassistent</title>
   <link rel="stylesheet" href="./assets/styles.css">
-  <script type="module" src="./assets/app.js?v=20261210-6"></script>
+  <script type="module" src="./assets/app.js?v=20261210-7"></script>
 </head>
 <body>
   <main class="page-shell">
@@ -46,7 +46,7 @@
           <label for="webuntisPassword">WebUntis-Passwort</label>
           <input id="webuntisPassword" type="password" autocomplete="new-password" placeholder="Dein WebUntis-Passwort" required>
           <button class="secondary-button" id="testButton" type="button">Stundenplan laden</button>
-          <p class="security-note">Die Zugangsdaten werden nur für diesen Abruf verwendet, nicht in Supabase gespeichert und nach dem Test verworfen. Die Abfrage ist lesend. Die verwendete WebUntis-Schnittstelle ist nicht offiziell für Schüler-Apps freigegeben.</p>
+          <p class="security-note">Deine WebUntis-Zugangsdaten werden nur für den Abruf verwendet und nicht gespeichert. Dein persönlicher Stundenplan wird deinem Konto zugeordnet in Supabase gespeichert. Andere Konten können ihn nicht abrufen. Die verwendete WebUntis-Schnittstelle ist nicht offiziell für Schüler-Apps freigegeben.</p>
         </div>
         <pre class="test-result" id="testResult" hidden></pre>
         <section class="timetable-view" id="timetableView" hidden aria-live="polite"></section>
