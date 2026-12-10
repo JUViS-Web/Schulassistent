@@ -99,7 +99,7 @@ testButton.addEventListener("click", async () => {
       const formatDate = (value) => `${value.slice(6, 8)}.${value.slice(4, 6)}.${value.slice(0, 4)}`;
       const schemaText = (data.schema || []).map((record) => {
         const fields = (record.fields || []).map((field) =>
-          `• ${field.name}: ${field.type}${field.nestedFields?.length ? ` (Unterfelder: ${field.nestedFields.join(", ")})` : ""}`
+          `• ${field.name}: ${field.type}${field.nestedFields?.length ? ` (Unterfelder: ${field.nestedFields.join(", ")})` : ""}${field.arrayItemFields?.length ? ` [Array-Element: ${field.arrayItemFields.map((item) => `${item.name}:${item.type}${item.nestedFields?.length ? `{${item.nestedFields.join(",")}}` : ""}`).join("; ")}]` : ""}`
         ).join("\n");
         return `Datensatz ${record.record}:\n${fields}`;
       }).join("\n\n");
