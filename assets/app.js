@@ -98,25 +98,37 @@ authForm.addEventListener("submit", async (event) => {
 });
 
 testButton.addEventListener("click", async () => {
+  const usernameInput = document.querySelector("#webuntisUsername");
+  const passwordInput = document.querySelector("#webuntisPassword");
+  const username = usernameInput.value.trim();
+  const password = passwordInput.value;
+
+  if (!username || !password) {
+    testResult.hidden = false;
+    testResult.textContent = "Bitte gib deinen WebUntis-Benutzernamen und dein Passwort ein.";
+    return;
+  }
+
   testButton.disabled = true;
-  testButton.textContent = "Prüfe Verbindung …";
+  testButton.textContent = "Anmeldung wird geprüft …";
   testResult.hidden = false;
-  testResult.textContent = "WebUntis-Server wird abgefragt …";
+  testResult.textContent = "WebUntis-Anmeldung wird getestet …";
 
   try {
-    const { data, error } = await supabase.functions.invoke("webuntis-test", { body: {} });
+    const { data, error } = await supabase.functions.invoke("webuntis-test", {
+      body: { username, password }
+    });
     if (error) throw error;
-    testResult.textContent = [
-      data?.reachable ? "WebUntis-Server ist erreichbar." : "WebUntis-Server konnte nicht erreicht werden.",
-      `HTTP-Status: ${data?.httpStatus ?? "unbekannt"}`,
-      `Zielhost: ${data?.finalHost ?? "unbekannt"}`,
-      data?.note || "Es wurde nur die Erreichbarkeit geprüft. Es fand keine WebUntis-Anmeldung statt."
-    ].join("\n");
+    testResult.textContent = data?.authenticated
+      ? data.message || "WebUntis-Anmeldung erfolgreich."
+      : data?.message || "WebUntis-Anmeldung fehlgeschlagen. Bitte Zugangsdaten und schulische Anmeldebedingungen prüfen.";
   } catch (error) {
-    testResult.textContent = `Verbindungstest fehlgeschlagen: ${error.message || "Unbekannter Fehler"}`;
+    testResult.textContent = `Test fehlgeschlagen: ${error.message || "Unbekannter Fehler"}`;
   } finally {
+    passwordInput.value = "";
+    usernameInput.value = "";
     testButton.disabled = false;
-    testButton.textContent = "Erneut prüfen";
+    testButton.textContent = "Erneut testen";
   }
 });
 
