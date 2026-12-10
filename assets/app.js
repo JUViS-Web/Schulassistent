@@ -36,7 +36,7 @@ function renderTimetable(lessons) {
   timetableView.replaceChildren();
   if (!Array.isArray(lessons) || lessons.length === 0) { timetableView.hidden = false; timetableView.textContent = 'Für den gespeicherten Zeitraum liegen keine Unterrichtseinträge vor.'; return; }
   const days = [...new Set(lessons.map(item => String(item.date)))].sort();
-  const labels = days.map(date => { const raw=String(date); const d=/^\\d{8}$/.test(raw) ? new Date(Number(raw.slice(0,4)),Number(raw.slice(4,6))-1,Number(raw.slice(6,8))) : new Date(raw); return {date,label:d.toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})}; });
+  const labels = days.map(date => { const raw=String(date); const d=/^\d{8}$/.test(raw) ? new Date(Number(raw.slice(0,4)),Number(raw.slice(4,6))-1,Number(raw.slice(6,8))) : new Date(raw); return {date,label:d.toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})}; });
   const slots = [...new Map(lessons.map(x => { const key=String(x.startTime)+'-'+String(x.endTime); return [key,{key,startTime:x.startTime,endTime:x.endTime}]; })).values()].sort((a,b)=>a.startTime-b.startTime);
   const shell=document.createElement('div'); shell.className='timetable-scroll';
   const grid=document.createElement('div'); grid.className='timetable-grid'; grid.style.setProperty('--day-count',String(Math.max(days.length,1)));
@@ -65,7 +65,7 @@ async function loadSavedTimetable() {
   const {data:{user}}=await supabase.auth.getUser(); if(!user) return;
   const {data,error}=await supabase.from('personal_timetables').select('date_start,date_end,lessons,updated_at').eq('user_id',user.id).maybeSingle();
   if(error) { testResult.hidden=false; testResult.textContent='Gespeicherter Stundenplan konnte nicht geladen werden: '+error.message; return; }
-  if(data?.lessons) { renderTimetable(data.lessons); const fmt=v=>String(v).replace(/^(\\d{4})(\\d{2})(\\d{2})$/,'$3.$2.$1'); testResult.hidden=false; testResult.textContent='Gespeicherter persönlicher Stundenplan\nZeitraum: '+fmt(data.date_start)+' bis '+fmt(data.date_end)+'\nZuletzt aktualisiert: '+new Date(data.updated_at).toLocaleString('de-DE'); }
+  if(data?.lessons) { renderTimetable(data.lessons); const fmt=v=>String(v).replace(/^(\d{4})(\d{2})(\d{2})$/,'$3.$2.$1'); testResult.hidden=false; testResult.textContent='Gespeicherter persönlicher Stundenplan\nZeitraum: '+fmt(data.date_start)+' bis '+fmt(data.date_end)+'\nZuletzt aktualisiert: '+new Date(data.updated_at).toLocaleString('de-DE'); }
 }
 
 async function saveTimetable(lessons,dateStart,dateEnd) {
