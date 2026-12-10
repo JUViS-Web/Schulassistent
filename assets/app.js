@@ -25,12 +25,12 @@ let mode = "login";
 
 function formatUntisDate(value) {
   const raw = String(value);
-  if (!/^\\d{8}$/.test(raw)) return raw;
+  if (!/^\d{8}$/.test(raw)) return raw;
   return new Date(Number(raw.slice(0,4)), Number(raw.slice(4,6))-1, Number(raw.slice(6,8))).toLocaleDateString("de-DE", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
 }
 function formatUntisTime(value) {
   const raw = String(value).padStart(4, "0");
-  return /^\\d{4}$/.test(raw) ? raw.slice(0,2) + ":" + raw.slice(2) : raw;
+  return /^\d{4}$/.test(raw) ? raw.slice(0,2) + ":" + raw.slice(2) : raw;
 }
 function renderTimetable(lessons) {
   timetableView.replaceChildren();
