@@ -77,6 +77,19 @@ function renderTimetable(lessons) {
   shell.append(grid);timetableView.append(shell);timetableView.hidden=false;
 }
 
+async function loadLinkedWebUntisAccount() {
+  const {data:{user}}=await supabase.auth.getUser();
+  if(!user)return;
+  const {data,error}=await supabase.from("webuntis_accounts").select("username").eq("user_id",user.id).maybeSingle();
+  if(error){console.warn("WebUntis-Kontoverknüpfung konnte nicht geladen werden.");return;}
+  if(data?.username)document.querySelector("#webuntisUsername").value=data.username;
+}
+async function saveLinkedWebUntisAccount(username) {
+  const {data:{user}}=await supabase.auth.getUser();
+  if(!user)throw new Error("Keine aktive Anmeldung gefunden.");
+  const {error}=await supabase.from("webuntis_accounts").upsert({user_id:user.id,username,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+  if(error)throw error;
+}
 async function loadSavedTimetable() {
   updateWeekLabel();
   const {data:{user}}=await supabase.auth.getUser();if(!user)return;
@@ -114,6 +127,7 @@ function showSession(user) {
   sessionCard.hidden = false;
   signedInEmail.textContent = user?.email || "Angemeldetes Konto";
   loadSavedTimetable();
+  loadLinkedWebUntisAccount();
 }
 function showAuth() {
   sessionCard.hidden = true;
@@ -177,13 +191,22 @@ testButton.addEventListener("click", async () => {
         return `Datensatz ${record.record}:\n${fields}`;
       }).join("\n\n");
       await saveTimetable(data.lessons, start, end);
+      await saveLinkedWebUntisAccount(username);
       testResult.textContent = `${data.message}\n\nZeitraum: ${formatDate(start)} bis ${formatDate(end)}\nUnterrichtseinträge: ${data.lessonCount}\nEinträge mit Vertretungs-/Änderungskennzeichnung: ${data.substitutionCount}\n\nStundenplan wurde deinem Konto zugeordnet und gespeichert.`;
       renderTimetable(data.lessons);
     } else {
       testResult.textContent = data?.message || "Der Stundenplanabruf war nicht erfolgreich.";
     }
   } catch (error) {
-    testResult.textContent = `Test fehlgeschlagen: ${error.message || "Unbekannter Fehler"}`;
+    let detail = error.message || "Unbekannter Fehler";
+    if (error.context && typeof error.context.json === "function") {
+      try {
+        const responseBody = await error.context.json();
+        if (responseBody?.message) detail = responseBody.message;
+        else if (responseBody?.error) detail = responseBody.error;
+      } catch {}
+    }
+    testResult.textContent = `Stundenplanabruf fehlgeschlagen: ${detail}`;
   } finally {
     passwordInput.value = "";
     usernameInput.value = "";
