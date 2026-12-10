@@ -178,7 +178,7 @@ testButton.addEventListener("click", async () => {
   testResult.hidden = false;
   testResult.textContent = "WebUntis-Anmeldung und persönlicher Stundenplan werden geprüft …";
   try {
-    const { data, error } = await supabase.functions.invoke("webuntis-data-test", { body: { username, password, startDate: toUntisDate(selectedWeekStart), endDate: toUntisDate(addDays(selectedWeekStart,4)) } });
+    const { data, error } = await supabase.functions.invoke("webuntis-data-test", { body: { username, password, startDate: toUntisDate(selectedWeekStart), endDate: toUntisDate(addDays(selectedWeekStart,55)) } });
     if (error) throw error;
     if (data?.dataRetrieved) {
       const start = String(data.dateRange.start);
@@ -190,10 +190,18 @@ testButton.addEventListener("click", async () => {
         ).join("\n");
         return `Datensatz ${record.record}:\n${fields}`;
       }).join("\n\n");
-      await saveTimetable(data.lessons, start, end);
+      const groupedWeeks = new Map();
+      for (let offset=0; offset<56; offset+=7) {
+        const monday=addDays(selectedWeekStart,offset);
+        const mondayKey=toUntisDate(monday);
+        const fridayKey=toUntisDate(addDays(monday,4));
+        const weekLessons=(data.lessons||[]).filter(item=>Number(item.date)>=mondayKey && Number(item.date)<=fridayKey);
+        groupedWeeks.set(mondayKey,{lessons:weekLessons,end:fridayKey});
+      }
+      for (const [weekStart,week] of groupedWeeks) await saveTimetable(week.lessons,weekStart,week.end);
       await saveLinkedWebUntisAccount(username);
-      testResult.textContent = `${data.message}\n\nZeitraum: ${formatDate(start)} bis ${formatDate(end)}\nUnterrichtseinträge: ${data.lessonCount}\nEinträge mit Vertretungs-/Änderungskennzeichnung: ${data.substitutionCount}\n\nStundenplan wurde deinem Konto zugeordnet und gespeichert.`;
-      renderTimetable(data.lessons);
+      testResult.textContent = `${data.message}\n\nZeitraum: `NaN` bis `NaN`\nUnterrichtseinträge: `NaN`\n\nAcht Schulwochen wurden deinem Konto zugeordnet und gespeichert.`;
+      renderTimetable(groupedWeeks.get(toUntisDate(selectedWeekStart))?.lessons||[]);
     } else {
       testResult.textContent = data?.message || "Der Stundenplanabruf war nicht erfolgreich.";
     }
@@ -211,14 +219,14 @@ testButton.addEventListener("click", async () => {
     passwordInput.value = "";
     usernameInput.value = "";
     testButton.disabled = false;
-    testButton.textContent = "Diese Woche laden";
+    testButton.textContent = "8 Wochen laden";
   }
 });
 
 weekBack.addEventListener("click",()=>{selectedWeekStart=addDays(selectedWeekStart,-7);loadSavedTimetable();});
 weekForward.addEventListener("click",()=>{selectedWeekStart=addDays(selectedWeekStart,7);loadSavedTimetable();});
 weekToday.addEventListener("click",()=>{selectedWeekStart=getMonday(new Date());loadSavedTimetable();});
-testButton.textContent="Diese Woche laden";
+testButton.textContent="8 Wochen laden";
 
 signOutButton.addEventListener("click", async () => {
   signOutButton.disabled = true;
