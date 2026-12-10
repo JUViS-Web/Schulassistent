@@ -97,7 +97,13 @@ testButton.addEventListener("click", async () => {
       const start = String(data.dateRange.start);
       const end = String(data.dateRange.end);
       const formatDate = (value) => `${value.slice(6, 8)}.${value.slice(4, 6)}.${value.slice(0, 4)}`;
-      testResult.textContent = `${data.message}\n\nZeitraum: ${formatDate(start)} bis ${formatDate(end)}\nUnterrichtseinträge: ${data.lessonCount}\nEinträge mit Vertretungs-/Änderungskennzeichnung: ${data.substitutionCount}\n\nEs wurden nur Zähler ermittelt, keine Stundenplandetails dauerhaft gespeichert.`;
+      const schemaText = (data.schema || []).map((record) => {
+        const fields = (record.fields || []).map((field) =>
+          `• ${field.name}: ${field.type}${field.nestedFields?.length ? ` (Unterfelder: ${field.nestedFields.join(", ")})` : ""}`
+        ).join("\n");
+        return `Datensatz ${record.record}:\n${fields}`;
+      }).join("\n\n");
+      testResult.textContent = `${data.message}\n\nZeitraum: ${formatDate(start)} bis ${formatDate(end)}\nUnterrichtseinträge: ${data.lessonCount}\nEinträge mit Vertretungs-/Änderungskennzeichnung: ${data.substitutionCount}\n\nErkannte Datenfelder (max. 3 Beispieldatensätze):\n${schemaText || "Keine Felder erkannt."}\n\n${data.privacyNote || "Keine Stundenplanwerte wurden ausgegeben."}\nEs wurden weiterhin keine Stundenplandetails dauerhaft gespeichert.`;
     } else {
       testResult.textContent = data?.message || "Der Stundenplanabruf war nicht erfolgreich.";
     }
