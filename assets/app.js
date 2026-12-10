@@ -200,7 +200,7 @@ testButton.addEventListener("click", async () => {
       }
       for (const [weekStart,week] of groupedWeeks) await saveTimetable(week.lessons,weekStart,week.end);
       await saveLinkedWebUntisAccount(username);
-      testResult.textContent = `${data.message}\n\nZeitraum: `NaN` bis `NaN`\nUnterrichtseinträge: `NaN`\n\nAcht Schulwochen wurden deinem Konto zugeordnet und gespeichert.`;
+      testResult.textContent = `${data.message}\n\nZeitraum: ${formatDate(start)} bis ${formatDate(end)}\nUnterrichtseinträge: ${data.lessonCount ?? (data.lessons || []).length}\n\nAcht Schulwochen wurden deinem Konto zugeordnet und gespeichert.`;
       renderTimetable(groupedWeeks.get(toUntisDate(selectedWeekStart))?.lessons||[]);
     } else {
       testResult.textContent = data?.message || "Der Stundenplanabruf war nicht erfolgreich.";
