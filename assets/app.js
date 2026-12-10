@@ -89,7 +89,7 @@ async function loadSavedTimetable() {
 
 async function saveTimetable(lessons,dateStart,dateEnd) {
   const {data:{user}}=await supabase.auth.getUser(); if(!user) throw new Error('Keine aktive Anmeldung gefunden.');
-  const {error}=await supabase.from('personal_timetables').upsert({user_id:user.id,date_start:Number(dateStart),date_end:Number(dateEnd),lessons,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+  const {error}=await supabase.from('personal_timetables').upsert({user_id:user.id,date_start:Number(dateStart),date_end:Number(dateEnd),lessons,updated_at:new Date().toISOString()},{onConflict:'user_id,date_start'});
   if(error) throw error;
 }
 function setMessage(message = "", isError = false) {
