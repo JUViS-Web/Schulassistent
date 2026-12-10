@@ -61,10 +61,15 @@
         </div>
         <div class="test-panel">
           <div>
-            <h3>WebUntis-Verbindung</h3>
-            <p>Prüfe, ob der WebUntis-Server deiner Schule erreichbar ist.</p>
+            <h3>WebUntis-Anmeldung testen</h3>
+            <p>Teste, ob dein persönlicher WebUntis-Zugang funktioniert. Die Zugangsdaten werden nur für diesen Anmeldeversuch verwendet.</p>
           </div>
-          <button class="secondary-button" id="testButton" type="button">Verbindung prüfen</button>
+          <label for="webuntisUsername">WebUntis-Benutzername</label>
+          <input id="webuntisUsername" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Dein WebUntis-Benutzername" required>
+          <label for="webuntisPassword">WebUntis-Passwort</label>
+          <input id="webuntisPassword" type="password" autocomplete="new-password" placeholder="Dein WebUntis-Passwort" required>
+          <button class="secondary-button" id="testButton" type="button">Anmeldung testen</button>
+          <p class="security-note">Die Eingaben werden verschlüsselt übertragen, nicht in Supabase gespeichert und nach dem Test verworfen. Es werden keine Stundenplan- oder Schülerdaten abgerufen. Die Schnittstelle ist nicht offiziell freigegeben.</p>
         </div>
         <pre class="test-result" id="testResult" hidden></pre>
         <button class="text-button signout-button" id="signOutButton" type="button">Abmelden</button>
