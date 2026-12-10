@@ -1,0 +1,140 @@
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm";
+
+const SUPABASE_URL = "https://euiiazuknzxbtpsvjwwj.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_xMukb5U4FA1dqBb9TmcrJA_JaNJ2kLU";
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true
+  }
+});
+
+const authCard = document.querySelector("#authCard");
+const sessionCard = document.querySelector("#sessionCard");
+const authForm = document.querySelector("#authForm");
+const authTitle = document.querySelector("#authTitle");
+const authSubtitle = document.querySelector("#authSubtitle");
+const submitButton = document.querySelector("#submitButton");
+const switchModeButton = document.querySelector("#switchMode");
+const switchCopy = document.querySelector("#switchCopy");
+const statusMessage = document.querySelector("#statusMessage");
+const signedInEmail = document.querySelector("#signedInEmail");
+const testButton = document.querySelector("#testButton");
+const testResult = document.querySelector("#testResult");
+const signOutButton = document.querySelector("#signOutButton");
+
+let mode = "login";
+
+function setMessage(message = "", isError = false) {
+  statusMessage.textContent = message;
+  statusMessage.classList.toggle("error", isError);
+}
+
+function setMode(nextMode) {
+  mode = nextMode;
+  const isSignup = mode === "signup";
+  authTitle.textContent = isSignup ? "Konto erstellen" : "Anmelden";
+  authSubtitle.textContent = isSignup
+    ? "Erstelle deinen persönlichen Zugang."
+    : "Melde dich mit deinem Konto an.";
+  submitButton.textContent = isSignup ? "Konto erstellen" : "Anmelden";
+  switchCopy.innerHTML = isSignup
+    ? 'Du hast bereits ein Konto? <button class="text-button" id="switchMode" type="button">Zur Anmeldung</button>'
+    : 'Noch kein Konto? <button class="text-button" id="switchMode" type="button">Konto erstellen</button>';
+  document.querySelector("#switchMode").addEventListener("click", () => {
+    setMode(mode === "login" ? "signup" : "login");
+  });
+  document.querySelector("#password").autocomplete = isSignup ? "new-password" : "current-password";
+  setMessage("");
+}
+
+function showSession(user) {
+  authCard.hidden = true;
+  sessionCard.hidden = false;
+  signedInEmail.textContent = user?.email || "Angemeldetes Konto";
+}
+
+function showAuth() {
+  sessionCard.hidden = true;
+  authCard.hidden = false;
+  testResult.hidden = true;
+  setMessage("");
+}
+
+switchModeButton.addEventListener("click", () => setMode(mode === "login" ? "signup" : "login"));
+
+authForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const email = document.querySelector("#email").value.trim();
+  const password = document.querySelector("#password").value;
+  submitButton.disabled = true;
+  setMessage(mode === "signup" ? "Konto wird erstellt …" : "Anmeldung wird geprüft …");
+
+  try {
+    if (mode === "signup") {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: window.location.href.split("#")[0] }
+      });
+      if (error) throw error;
+      if (data.session) {
+        showSession(data.user);
+      } else {
+        setMessage("Konto angelegt. Bitte öffne den Bestätigungslink in deiner E-Mail und melde dich danach hier an.");
+      }
+    } else {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      showSession(data.user);
+    }
+  } catch (error) {
+    setMessage(error.message || "Die Anmeldung ist fehlgeschlagen.", true);
+  } finally {
+    submitButton.disabled = false;
+  }
+});
+
+testButton.addEventListener("click", async () => {
+  testButton.disabled = true;
+  testButton.textContent = "Prüfe Verbindung …";
+  testResult.hidden = false;
+  testResult.textContent = "WebUntis-Server wird abgefragt …";
+
+  try {
+    const { data, error } = await supabase.functions.invoke("webuntis-test", { body: {} });
+    if (error) throw error;
+    testResult.textContent = [
+      data?.reachable ? "WebUntis-Server ist erreichbar." : "WebUntis-Server konnte nicht erreicht werden.",
+      `HTTP-Status: ${data?.httpStatus ?? "unbekannt"}`,
+      `Zielhost: ${data?.finalHost ?? "unbekannt"}`,
+      data?.note || "Es wurde nur die Erreichbarkeit geprüft. Es fand keine WebUntis-Anmeldung statt."
+    ].join("\n");
+  } catch (error) {
+    testResult.textContent = `Verbindungstest fehlgeschlagen: ${error.message || "Unbekannter Fehler"}`;
+  } finally {
+    testButton.disabled = false;
+    testButton.textContent = "Erneut prüfen";
+  }
+});
+
+signOutButton.addEventListener("click", async () => {
+  signOutButton.disabled = true;
+  const { error } = await supabase.auth.signOut();
+  signOutButton.disabled = false;
+  if (error) {
+    window.alert(error.message);
+    return;
+  }
+  showAuth();
+});
+
+supabase.auth.onAuthStateChange((_event, session) => {
+  if (session?.user) showSession(session.user);
+  else showAuth();
+});
+
+const { data: { session } } = await supabase.auth.getSession();
+if (session?.user) showSession(session.user);
