@@ -34,63 +34,45 @@ function formatUntisTime(value) {
 }
 function renderTimetable(lessons) {
   timetableView.replaceChildren();
-  if (!Array.isArray(lessons) || lessons.length === 0) {
-    timetableView.hidden = false;
-    timetableView.textContent = "Für den ausgewählten Zeitraum liegen keine Unterrichtseinträge vor.";
-    return;
-  }
-  const byDate = new Map();
-  [...lessons].sort((a,b) => (a.date-b.date) || (a.startTime-b.startTime)).forEach((lesson) => {
-    const key = String(lesson.date);
-    if (!byDate.has(key)) byDate.set(key, []);
-    byDate.get(key).push(lesson);
-  });
-  for (const [date, entries] of byDate) {
-    const day = document.createElement("section");
-    day.className = "timetable-day";
-    const heading = document.createElement("h3");
-    heading.textContent = formatUntisDate(date);
-    day.append(heading);
-    for (const lesson of entries) {
-      const card = document.createElement("article");
-      card.className = "lesson-card";
-      const time = document.createElement("div");
-      time.className = "lesson-time";
-      time.textContent = formatUntisTime(lesson.startTime) + "–" + formatUntisTime(lesson.endTime);
-      const details = document.createElement("div");
-      details.className = "lesson-details";
-      const title = document.createElement("strong");
-      const subjectIds = (lesson.subjects || []).map((id) => "Fach-ID " + id).join(", ");
-      title.textContent = subjectIds || lesson.lessonText || (lesson.activityType || "Unterricht");
-      details.append(title);
-      const metadata = [];
-      if (lesson.teachers?.length) metadata.push("Lehrkraft-ID " + lesson.teachers.join(", "));
-      if (lesson.rooms?.length) metadata.push("Raum-ID " + lesson.rooms.join(", "));
-      if (lesson.lessonNumber) metadata.push("Stunde " + lesson.lessonNumber);
-      if (metadata.length) {
-        const line = document.createElement("span");
-        line.textContent = metadata.join(" · ");
-        details.append(line);
+  if (!Array.isArray(lessons) || lessons.length === 0) { timetableView.hidden = false; timetableView.textContent = 'Für den gespeicherten Zeitraum liegen keine Unterrichtseinträge vor.'; return; }
+  const days = [...new Set(lessons.map(item => String(item.date)))].sort();
+  const labels = days.map(date => { const raw=String(date); const d=/^\\d{8}$/.test(raw) ? new Date(Number(raw.slice(0,4)),Number(raw.slice(4,6))-1,Number(raw.slice(6,8))) : new Date(raw); return {date,label:d.toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})}; });
+  const slots = [...new Map(lessons.map(x => { const key=String(x.startTime)+'-'+String(x.endTime); return [key,{key,startTime:x.startTime,endTime:x.endTime}]; })).values()].sort((a,b)=>a.startTime-b.startTime);
+  const shell=document.createElement('div'); shell.className='timetable-scroll';
+  const grid=document.createElement('div'); grid.className='timetable-grid'; grid.style.setProperty('--day-count',String(Math.max(days.length,1)));
+  const corner=document.createElement('div'); corner.className='timetable-corner'; corner.textContent='Zeit'; grid.append(corner);
+  for (const day of labels) { const h=document.createElement('div'); h.className='timetable-header'; h.textContent=day.label; grid.append(h); }
+  for (const slot of slots) {
+    const t=document.createElement('div'); t.className='timetable-time'; t.textContent=formatUntisTime(slot.startTime)+'–'+formatUntisTime(slot.endTime); grid.append(t);
+    for (const day of days) {
+      const cell=document.createElement('div'); cell.className='timetable-cell';
+      const entries=lessons.filter(x=>String(x.date)===day && String(x.startTime)+'-'+String(x.endTime)===slot.key);
+      for (const lesson of entries) {
+        const cancelled=String(lesson.code||'').toLowerCase().includes('cancel');
+        const card=document.createElement('article'); card.className='timetable-lesson'+(cancelled?' is-cancelled':(lesson.substText?' has-change':''));
+        const subject=document.createElement('strong'); subject.textContent=(lesson.subjects||[]).length ? lesson.subjects.map(id=>'Fach '+id).join(' / ') : (lesson.lessonText||lesson.activityType||'Unterricht'); card.append(subject);
+        const meta=document.createElement('span'); const bits=[]; if(lesson.teachers?.length) bits.push('LK '+lesson.teachers.join(', ')); if(lesson.rooms?.length) bits.push('Raum '+lesson.rooms.join(', ')); meta.textContent=bits.join(' · '); if(bits.length) card.append(meta);
+        if(lesson.substText||lesson.code) { const status=document.createElement('small'); status.textContent=cancelled?'Entfällt':[lesson.substText,lesson.code].filter(Boolean).join(' · '); card.append(status); }
+        cell.append(card);
       }
-      if (lesson.lessonText && lesson.lessonText !== title.textContent) {
-        const line = document.createElement("span");
-        line.textContent = lesson.lessonText;
-        details.append(line);
-      }
-      if (lesson.substText || lesson.code) {
-        const change = document.createElement("p");
-        change.className = "lesson-change";
-        change.textContent = [lesson.substText, lesson.code].filter(Boolean).join(" · ");
-        details.append(change);
-      }
-      card.append(time, details);
-      day.append(card);
+      grid.append(cell);
     }
-    timetableView.append(day);
   }
-  timetableView.hidden = false;
+  shell.append(grid); timetableView.append(shell); timetableView.hidden=false;
 }
 
+async function loadSavedTimetable() {
+  const {data:{user}}=await supabase.auth.getUser(); if(!user) return;
+  const {data,error}=await supabase.from('personal_timetables').select('date_start,date_end,lessons,updated_at').eq('user_id',user.id).maybeSingle();
+  if(error) { testResult.hidden=false; testResult.textContent='Gespeicherter Stundenplan konnte nicht geladen werden: '+error.message; return; }
+  if(data?.lessons) { renderTimetable(data.lessons); const fmt=v=>String(v).replace(/^(\\d{4})(\\d{2})(\\d{2})$/,'$3.$2.$1'); testResult.hidden=false; testResult.textContent='Gespeicherter persönlicher Stundenplan\nZeitraum: '+fmt(data.date_start)+' bis '+fmt(data.date_end)+'\nZuletzt aktualisiert: '+new Date(data.updated_at).toLocaleString('de-DE'); }
+}
+
+async function saveTimetable(lessons,dateStart,dateEnd) {
+  const {data:{user}}=await supabase.auth.getUser(); if(!user) throw new Error('Keine aktive Anmeldung gefunden.');
+  const {error}=await supabase.from('personal_timetables').upsert({user_id:user.id,date_start:Number(dateStart),date_end:Number(dateEnd),lessons,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+  if(error) throw error;
+}
 function setMessage(message = "", isError = false) {
   statusMessage.textContent = message;
   statusMessage.classList.toggle("error", isError);
@@ -112,6 +94,7 @@ function showSession(user) {
   authCard.hidden = true;
   sessionCard.hidden = false;
   signedInEmail.textContent = user?.email || "Angemeldetes Konto";
+  loadSavedTimetable();
 }
 function showAuth() {
   sessionCard.hidden = true;
@@ -174,7 +157,8 @@ testButton.addEventListener("click", async () => {
         ).join("\n");
         return `Datensatz ${record.record}:\n${fields}`;
       }).join("\n\n");
-      testResult.textContent = `${data.message}\n\nZeitraum: ${formatDate(start)} bis ${formatDate(end)}\nUnterrichtseinträge: ${data.lessonCount}\nEinträge mit Vertretungs-/Änderungskennzeichnung: ${data.substitutionCount}\n\n${data.privacyNote || "Keine Stundenplandetails wurden dauerhaft gespeichert."}`;
+      await saveTimetable(data.lessons, start, end);
+      testResult.textContent = `${data.message}\n\nZeitraum: ${formatDate(start)} bis ${formatDate(end)}\nUnterrichtseinträge: ${data.lessonCount}\nEinträge mit Vertretungs-/Änderungskennzeichnung: ${data.substitutionCount}\n\nStundenplan wurde deinem Konto zugeordnet und gespeichert.`;
       renderTimetable(data.lessons);
     } else {
       testResult.textContent = data?.message || "Der Stundenplanabruf war nicht erfolgreich.";
