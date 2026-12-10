@@ -7,7 +7,7 @@
   <meta name="description" content="Schulassistent – persönlicher Stundenplan und Schulalltag">
   <title>Schulassistent</title>
   <link rel="stylesheet" href="./assets/styles.css">
-  <script type="module" src="./assets/app.js?v=20261210-5"></script>
+  <script type="module" src="./assets/app.js?v=20261210-6"></script>
 </head>
 <body>
   <main class="page-shell">
@@ -38,17 +38,18 @@
         <div class="session-head"><div><span class="eyebrow">DEIN KONTO</span><h2>Du bist angemeldet.</h2><p id="signedInEmail"></p></div><span class="online-dot" aria-label="Angemeldet"></span></div>
         <div class="test-panel">
           <div>
-            <h3>Persönlichen Stundenplan testen</h3>
-            <p>Die App meldet sich bei WebUntis an und ruft deinen eigenen Stundenplan für die nächsten sieben Kalendertage ab. Es werden zunächst nur die Anzahl der Einträge und Änderungskennzeichnungen angezeigt.</p>
+            <h3>Persönlicher Stundenplan</h3>
+            <p>Die App ruft deinen eigenen Stundenplan für die nächsten sieben Kalendertage ab und zeigt die Unterrichtseinträge direkt hier an.</p>
           </div>
           <label for="webuntisUsername">WebUntis-Benutzername</label>
           <input id="webuntisUsername" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Dein WebUntis-Benutzername" required>
           <label for="webuntisPassword">WebUntis-Passwort</label>
           <input id="webuntisPassword" type="password" autocomplete="new-password" placeholder="Dein WebUntis-Passwort" required>
-          <button class="secondary-button" id="testButton" type="button">Stundenplanabruf testen</button>
+          <button class="secondary-button" id="testButton" type="button">Stundenplan laden</button>
           <p class="security-note">Die Zugangsdaten werden nur für diesen Abruf verwendet, nicht in Supabase gespeichert und nach dem Test verworfen. Die Abfrage ist lesend. Die verwendete WebUntis-Schnittstelle ist nicht offiziell für Schüler-Apps freigegeben.</p>
         </div>
         <pre class="test-result" id="testResult" hidden></pre>
+        <section class="timetable-view" id="timetableView" hidden aria-live="polite"></section>
         <button class="text-button signout-button" id="signOutButton" type="button">Abmelden</button>
       </section>
     </section>
