@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#f4f6fa">
   <meta name="description" content="Schulassistent – persönlicher Stundenplan und Schulalltag">
   <title>Schulassistent</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261210-2">
-  <script type="module" src="./assets/app.js?v=20261210-7"></script>
+  <link rel="stylesheet" href="./assets/styles.css?v=20261210-4">
+  <script type="module" src="./assets/app.js?v=20261210-8"></script>
 </head>
 <body>
   <main class="page-shell">
@@ -39,15 +39,16 @@
         <div class="test-panel">
           <div>
             <h3>Persönlicher Stundenplan</h3>
-            <p>Die App ruft deinen eigenen Stundenplan für die nächsten sieben Kalendertage ab und zeigt die Unterrichtseinträge direkt hier an.</p>
+            <p>Die App zeigt immer eine vollständige Schulwoche von Montag bis Freitag. Wechsle zwischen Wochen und lade die ausgewählte Woche aus WebUntis.</p>
           </div>
           <label for="webuntisUsername">WebUntis-Benutzername</label>
           <input id="webuntisUsername" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Dein WebUntis-Benutzername" required>
           <label for="webuntisPassword">WebUntis-Passwort</label>
           <input id="webuntisPassword" type="password" autocomplete="new-password" placeholder="Dein WebUntis-Passwort" required>
-          <button class="secondary-button" id="testButton" type="button">Stundenplan laden</button>
+          <button class="secondary-button" id="testButton" type="button">Diese Woche laden</button>
           <p class="security-note">Deine WebUntis-Zugangsdaten werden nur für den Abruf verwendet und nicht gespeichert. Dein persönlicher Stundenplan wird deinem Konto zugeordnet in Supabase gespeichert. Andere Konten können ihn nicht abrufen. Die verwendete WebUntis-Schnittstelle ist nicht offiziell für Schüler-Apps freigegeben.</p>
         </div>
+        <div class="week-navigation"><button class="week-nav-button" id="weekBack" type="button" aria-label="Vorherige Woche">‹</button><div class="week-range"><strong id="weekLabel"></strong><button class="text-button" id="weekToday" type="button">Heute</button></div><button class="week-nav-button" id="weekForward" type="button" aria-label="Nächste Woche">›</button></div>
         <pre class="test-result" id="testResult" hidden></pre>
         <section class="timetable-view" id="timetableView" hidden aria-live="polite"></section>
         <button class="text-button signout-button" id="signOutButton" type="button">Abmelden</button>
