@@ -7,79 +7,52 @@
   <meta name="description" content="Schulassistent – persönlicher Stundenplan und Schulalltag">
   <title>Schulassistent</title>
   <link rel="stylesheet" href="./assets/styles.css">
-  <script type="module" src="./assets/app.js?v=20261210-2"></script>
+  <script type="module" src="./assets/app.js?v=20261210-3"></script>
 </head>
 <body>
   <main class="page-shell">
     <header class="topbar">
-      <a class="brand" href="./" aria-label="Schulassistent Startseite">
-        <span class="brand-mark">S</span>
-        <span>Schulassistent</span>
-      </a>
+      <a class="brand" href="./" aria-label="Schulassistent Startseite"><span class="brand-mark">S</span><span>Schulassistent</span></a>
       <span class="topbar-caption">Dein Schulalltag. An einem Ort.</span>
     </header>
-
     <section class="content">
       <div class="intro">
         <span class="eyebrow">PERSÖNLICHER SCHULPLANER</span>
         <h1>Alles Wichtige<br><span>für deinen Schultag.</span></h1>
         <p>Stundenplan, Vertretungen und deine eigenen Aufgaben – übersichtlich an einem Ort.</p>
       </div>
-
       <section class="auth-card" id="authCard" aria-labelledby="authTitle">
-        <div class="card-heading">
-          <div class="mini-mark">S</div>
-          <div>
-            <h2 id="authTitle">Anmelden</h2>
-            <p id="authSubtitle">Melde dich mit deinem Konto an.</p>
-          </div>
-        </div>
-
+        <div class="card-heading"><div class="mini-mark">S</div><div><h2 id="authTitle">Anmelden</h2><p id="authSubtitle">Melde dich mit deinem Konto an.</p></div></div>
         <form id="authForm">
           <label for="email">E-Mail-Adresse</label>
           <input id="email" name="email" type="email" autocomplete="email" placeholder="name@beispiel.de" required>
-
           <label for="password">Passwort</label>
           <input id="password" name="password" type="password" autocomplete="current-password" minlength="6" placeholder="Mindestens 6 Zeichen" required>
-
           <button class="primary-button" id="submitButton" type="submit">Anmelden</button>
         </form>
-
         <p class="switch-copy" id="switchCopy">Noch kein Konto? <button class="text-button" id="switchMode" type="button">Konto erstellen</button></p>
         <p class="status-message" id="statusMessage" role="status" aria-live="polite"></p>
         <p class="security-note">Deine Zugangsdaten werden direkt über Supabase Auth geprüft. Dein Passwort wird nicht in dieser App gespeichert.</p>
       </section>
-
       <section class="session-card" id="sessionCard" hidden>
-        <div class="session-head">
-          <div>
-            <span class="eyebrow">DEIN KONTO</span>
-            <h2>Du bist angemeldet.</h2>
-            <p id="signedInEmail"></p>
-          </div>
-          <span class="online-dot" aria-label="Angemeldet"></span>
-        </div>
+        <div class="session-head"><div><span class="eyebrow">DEIN KONTO</span><h2>Du bist angemeldet.</h2><p id="signedInEmail"></p></div><span class="online-dot" aria-label="Angemeldet"></span></div>
         <div class="test-panel">
           <div>
-            <h3>WebUntis-Anmeldung testen</h3>
-            <p>Teste, ob dein persönlicher WebUntis-Zugang funktioniert. Die Zugangsdaten werden nur für diesen Anmeldeversuch verwendet.</p>
+            <h3>Persönlichen Stundenplan testen</h3>
+            <p>Die App meldet sich bei WebUntis an und ruft deinen eigenen Stundenplan für die nächsten sieben Kalendertage ab. Es werden zunächst nur die Anzahl der Einträge und Änderungskennzeichnungen angezeigt.</p>
           </div>
           <label for="webuntisUsername">WebUntis-Benutzername</label>
           <input id="webuntisUsername" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Dein WebUntis-Benutzername" required>
           <label for="webuntisPassword">WebUntis-Passwort</label>
           <input id="webuntisPassword" type="password" autocomplete="new-password" placeholder="Dein WebUntis-Passwort" required>
-          <button class="secondary-button" id="testButton" type="button">Anmeldung testen</button>
-          <p class="security-note">Die Eingaben werden verschlüsselt übertragen, nicht in Supabase gespeichert und nach dem Test verworfen. Es werden keine Stundenplan- oder Schülerdaten abgerufen. Die Schnittstelle ist nicht offiziell freigegeben.</p>
+          <button class="secondary-button" id="testButton" type="button">Stundenplanabruf testen</button>
+          <p class="security-note">Die Zugangsdaten werden nur für diesen Abruf verwendet, nicht in Supabase gespeichert und nach dem Test verworfen. Die Abfrage ist lesend. Die verwendete WebUntis-Schnittstelle ist nicht offiziell für Schüler-Apps freigegeben.</p>
         </div>
         <pre class="test-result" id="testResult" hidden></pre>
         <button class="text-button signout-button" id="signOutButton" type="button">Abmelden</button>
       </section>
     </section>
-
-    <footer class="footer">
-      <span>Schulassistent</span>
-      <span>Ein persönlicher, freiwilliger Schulplaner</span>
-    </footer>
+    <footer class="footer"><span>Schulassistent</span><span>Ein persönlicher, freiwilliger Schulplaner</span></footer>
   </main>
 </body>
 </html>
