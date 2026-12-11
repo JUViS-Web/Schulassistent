@@ -177,6 +177,13 @@ function mergeLessons(baseLessons, substitutions) {
   };
   const overlaps = (a,b) => a.length > 0 && b.length > 0 && a.some(id => b.includes(id));
   const unique = items => items.length === 1 ? items[0] : null;
+  const isCancellation = item => {
+    const code = String(item.code || "").toLowerCase();
+    const text = String(item.substText || "").toLowerCase();
+    return /cancel|entfall/.test(code) ||
+      /entfällt|entfaellt|unterrichtsausfall/.test(text) ||
+      (item.changeTypes || []).includes("entfall");
+  };
   const merged = base.map(item => {
     const candidates = changes.map((change, i) => ({ change, i }))
       .filter(x => !used.has(x.i) && slot(x.change) === slot(item));
@@ -212,17 +219,36 @@ function mergeLessons(baseLessons, substitutions) {
   });
   changes.forEach((change, i) => {
     if (used.has(i)) return;
-    const sameTimeLessons = base.filter(item => slot(item) === slot(change));
-    const code = String(change.code || "").toLowerCase();
-    const text = String(change.substText || "").toLowerCase();
-    const cancellation = /cancel|entfall/.test(code) ||
-      /entfällt|entfaellt|unterrichtsausfall/.test(text) ||
-      (change.changeTypes || []).includes("entfall");
-    // Eine unklare Streichung innerhalb eines belegten Zeit-Slots nicht als zweiten Kurs anzeigen.
-    if (cancellation && sameTimeLessons.length) return;
+    if (isCancellation(change)) {
+      const start = Number(change.startTime);
+      const end = Number(change.endTime);
+      const overlapsBase = base.some(item =>
+        Number(item.date) === Number(change.date) &&
+        Number(item.startTime) < end && Number(item.endTime) > start
+      );
+      // Nicht zuordenbare Streichungen dürfen nicht als zusätzliche Karte neben
+      // dem ursprünglichen Unterricht erscheinen – auch nicht bei Teilzeit-Entfällen.
+      if (overlapsBase) return;
+    }
     merged.push({ ...change, hasServerChange: true });
   });
-  return merged;
+
+  // Doppelte WebUntis-Änderungsdatensätze nicht zweimal rendern.
+  const seen = new Set();
+  return merged.filter(item => {
+    const signature = JSON.stringify([
+      item.date, item.startTime, item.endTime, item.lessonNumber ?? "",
+      item.studentGroup ?? "", ids(item,"subjects","subjectDetails","originalSubjects"),
+      ids(item,"teachers","teacherDetails","originalTeachers"),
+      ids(item,"rooms","roomDetails","originalRooms"),
+      String(item.code || "").toLowerCase(),
+      String(item.substText || "").trim().toLowerCase(),
+      [...(item.changeTypes || [])].map(String).sort()
+    ]);
+    if (seen.has(signature)) return false;
+    seen.add(signature);
+    return true;
+  });
 }
 function renderTimetable(baseLessons) {
   const view = $("#timetableView");
@@ -281,31 +307,22 @@ function renderTimetable(baseLessons) {
     const bRooms = valueIds(second, "rooms", "roomDetails");
     const aActivity = String(first.activityType || first.lessonText || "").trim().toLowerCase();
     const bActivity = String(second.activityType || second.lessonText || "").trim().toLowerCase();
-    const sameSubject = sameArray(aSubjects,bSubjects);
-    const sameActivity = aActivity === bActivity;
-    return (sameSubject || (!aSubjects.length && !bSubjects.length && sameActivity)) &&
+    return (sameArray(aSubjects,bSubjects) ||
+        (!aSubjects.length && !bSubjects.length && aActivity && aActivity === bActivity)) &&
       sameArray(aTeachers,bTeachers) && sameArray(aRooms,bRooms) &&
       (aSubjects.length > 0 || aActivity.length > 0);
   };
 
-  // Alle Anfangs- und Endzeiten bilden die Zeitachse. Dadurch können
-  // Veranstaltungen mehrere Unterrichtszeilen belegen, auch wenn sie
-  // nicht exakt mit einer einzelnen Unterrichtsstunde übereinstimmen.
   const boundaries = [...new Set(lessons.flatMap(item => [
     Number(item.startTime), Number(item.endTime)
   ]))].sort((a,b)=>a-b);
   const slots = boundaries.slice(0,-1).map((startTime,index) => ({
-    startTime,
-    endTime: boundaries[index + 1]
+    startTime, endTime: boundaries[index + 1]
   })).filter(slot => slot.endTime > slot.startTime);
 
   const entriesStartingAt = (dayKey, slot) => lessons.filter(item =>
     Number(item.date) === dayKey && Number(item.startTime) === slot.startTime
   );
-  const lessonEndRow = (lesson, slotIndex) => {
-    const endIndex = boundaries.indexOf(Number(lesson.endTime));
-    return endIndex > slotIndex ? endIndex : slotIndex + 1;
-  };
   const mergePairsAt = (dayKey, slotIndex) => {
     if (slotIndex >= slots.length - 1 ||
         slots[slotIndex].endTime !== slots[slotIndex + 1].startTime) return [];
@@ -345,7 +362,6 @@ function renderTimetable(baseLessons) {
     grid.append(heading);
   });
 
-  const consumed = days.map(() => new Set());
   slots.forEach((slot, slotIndex) => {
     const row = slotIndex + 2;
     const time = document.createElement("div");
@@ -356,30 +372,31 @@ function renderTimetable(baseLessons) {
     grid.append(time);
 
     days.forEach((day, dayIndex) => {
-      if (consumed[dayIndex].has(slotIndex)) return;
       const dayKey = dayKeys[dayIndex];
       const entries = entriesStartingAt(dayKey, slot);
+      if (!entries.length) return;
+
       const pairs = mergePairsAt(dayKey, slotIndex);
       const pairedFirst = new Map(pairs.map(pair => [pair.first, pair.second]));
       const pairedSecond = new Set(pairs.map(pair => pair.second));
       const visibleEntries = entries.filter(lesson => !pairedSecond.has(lesson));
-      const spans = visibleEntries.map(lesson => {
-        const second = pairedFirst.get(lesson);
-        const endTime = second ? Number(second.endTime) : Number(lesson.endTime);
-        return Math.max(1, boundaries.indexOf(endTime) - slotIndex);
-      });
-      const rowSpan = Math.max(1, ...spans);
       const cell = document.createElement("div");
       cell.className = "timetable-cell";
-      cell.style.gridRow = row + " / span " + rowSpan;
+      cell.style.gridRow = String(row);
       cell.style.gridColumn = String(dayIndex + 2);
 
       for (const lesson of visibleEntries) {
         const second = pairedFirst.get(lesson);
+        const endTime = second ? Number(second.endTime) : Number(lesson.endTime);
+        const endBoundary = boundaries.indexOf(endTime);
+        const span = Math.max(1, endBoundary - slotIndex);
         const cancelled = isCancelled(lesson);
         const changed = isChanged(lesson) || Boolean(second && isChanged(second));
         const card = document.createElement("article");
         card.className = "timetable-lesson" + (cancelled ? " is-cancelled" : changed ? " has-change" : "");
+        // Die Karte selbst – nicht die komplette Tageszelle – erhält die Dauer.
+        card.style.gridRow = "span " + span;
+
         const subjectColor = String(lesson.subjectDetails?.[0]?.color || "").trim();
         if (/^#?(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(subjectColor)) {
           const hex = subjectColor.startsWith("#") ? subjectColor : "#" + subjectColor;
@@ -420,7 +437,6 @@ function renderTimetable(baseLessons) {
           doubleLabel.className = "double-period-label";
           doubleLabel.textContent = "Doppelstunde";
           card.append(doubleLabel);
-          consumed[dayIndex].add(slotIndex + 1);
         }
         if (cancelled || lesson.substText || lesson.code || lesson.hasServerChange ||
             (lesson.changeTypes || []).length) {
@@ -432,7 +448,7 @@ function renderTimetable(baseLessons) {
         }
         cell.append(card);
       }
-      if (visibleEntries.length) grid.append(cell);
+      grid.append(cell);
     });
   });
   shell.append(grid);
