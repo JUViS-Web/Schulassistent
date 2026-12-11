@@ -365,6 +365,7 @@ async function runTimetableDiagnostic() {
   const button = $("#runTimetableDiagnosticButton");
   const status = $("#timetableDiagnosticStatus");
   if (busy || !deviceToken) return;
+  if (!directoryData) await loadDirectories();
   const classes = (directoryData?.classes || [])
     .map(item => String(item.longName || item.name || "").trim())
     .filter(Boolean);
