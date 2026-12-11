@@ -390,6 +390,8 @@ function renderTimetable(baseLessons) {
       cell.className = "timetable-cell";
       cell.style.gridRow = row + " / span " + cellSpan;
       cell.style.gridColumn = String(dayIndex + 2);
+      cell.style.setProperty("--cell-span", String(cellSpan));
+      cell.style.setProperty("--card-count", String(visibleEntries.length));
 
       visibleEntries.forEach((lesson, lessonIndex) => {
         const second = pairedFirst.get(lesson);
@@ -400,6 +402,7 @@ function renderTimetable(baseLessons) {
         card.className = "timetable-lesson" + (cancelled ? " is-cancelled" : changed ? " has-change" : "");
         // Die Karte selbst – nicht die komplette Tageszelle – erhält die Dauer.
         card.style.gridRow = "span " + span;
+        card.style.gridColumn = String(lessonIndex + 1);
 
         const subjectColor = String(lesson.subjectDetails?.[0]?.color || "").trim();
         if (/^#?(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(subjectColor)) {
