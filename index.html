@@ -11,9 +11,9 @@
   <link rel="apple-touch-icon" href="./assets/schulassistent-icon.svg">
   <meta name="description" content="Schulassistent – persönlicher Stundenplan und Schulalltag">
   <title>Schulassistent</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261211-13">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261211-14">
   <link rel="stylesheet" href="./assets/sync.css?v=20261211-12">
-  <script type="module" src="./assets/app.js?v=20261211-14"></script>
+  <script type="module" src="./assets/app.js?v=20261211-15"></script>
 </head>
 <body>
   <main class="page-shell">
@@ -46,6 +46,11 @@
           <div><span class="eyebrow">DEIN SCHULALLTAG</span><h2>Dein Stundenplan</h2><p id="syncStatus">Daten werden geladen …</p></div>
           <span class="online-dot" aria-label="Gerät verbunden"></span>
         </div>
+        <nav class="app-navigation" aria-label="Hauptmenü">
+          <button class="app-nav-button is-active" type="button" data-app-view="timetable">Stundenplan</button>
+          <button class="app-nav-button" type="button" data-app-view="directories">Verzeichnisse</button>
+        </nav>
+        <section class="app-view" id="timetableSection">
         <div class="test-panel">
           <div><h3>WebUntis-Verbindung</h3><p>Der Stundenplan wird beim Öffnen aktualisiert. Der Vertretungsplan wird serverseitig alle fünf Minuten abgerufen – auch wenn diese App geschlossen ist.</p></div>
           <div class="refresh-actions">
@@ -74,6 +79,45 @@
         </div>
         <pre class="test-result" id="appMessage" hidden></pre>
         <section class="timetable-view" id="timetableView" hidden aria-live="polite"></section>
+        </section>
+        <section class="app-view directories-view" id="directoriesSection" hidden>
+          <div class="directories-heading">
+            <div>
+              <span class="eyebrow">WEBUNTIS-STAMMDATEN</span>
+              <h2>Verzeichnisse</h2>
+              <p>Aktuelle Verzeichnisse direkt aus WebUntis. Die Daten werden nur gelesen und nicht in einer zweiten Datenbank gepflegt.</p>
+            </div>
+            <button class="secondary-button" id="directoryRefreshButton" type="button">Verzeichnisse aktualisieren</button>
+          </div>
+          <p class="directory-status" id="directoryStatus" role="status" aria-live="polite">Die Verzeichnisse werden bei der ersten Öffnung geladen.</p>
+          <div class="directory-grid">
+            <section class="directory-card" data-directory-card="rooms">
+              <div class="directory-card-heading"><div><h3>Raumverzeichnis</h3><p id="directoryRoomsCount">Noch nicht geladen</p></div><span class="directory-symbol">R</span></div>
+              <label class="visually-hidden" for="directoryRoomsSearch">Räume durchsuchen</label>
+              <input class="directory-search" id="directoryRoomsSearch" data-directory-search="rooms" type="search" placeholder="Raum suchen …">
+              <div class="directory-table-wrap"><table class="directory-table"><thead><tr><th>Raum</th><th>Zusatzname</th><th>Status</th></tr></thead><tbody id="directoryRoomsBody"><tr><td colspan="3">Noch nicht geladen.</td></tr></tbody></table></div>
+            </section>
+            <section class="directory-card" data-directory-card="teachers">
+              <div class="directory-card-heading"><div><h3>Lehrkräfteverzeichnis</h3><p id="directoryTeachersCount">Noch nicht geladen</p></div><span class="directory-symbol">L</span></div>
+              <label class="visually-hidden" for="directoryTeachersSearch">Lehrkräfte durchsuchen</label>
+              <input class="directory-search" id="directoryTeachersSearch" data-directory-search="teachers" type="search" placeholder="Lehrkraft suchen …">
+              <div class="directory-table-wrap"><table class="directory-table"><thead><tr><th>Lehrkraft</th><th>Kürzel</th><th>Status</th></tr></thead><tbody id="directoryTeachersBody"><tr><td colspan="3">Noch nicht geladen.</td></tr></tbody></table></div>
+            </section>
+            <section class="directory-card" data-directory-card="classes">
+              <div class="directory-card-heading"><div><h3>Klassenverzeichnis</h3><p id="directoryClassesCount">Noch nicht geladen</p></div><span class="directory-symbol">K</span></div>
+              <label class="visually-hidden" for="directoryClassesSearch">Klassen durchsuchen</label>
+              <input class="directory-search" id="directoryClassesSearch" data-directory-search="classes" type="search" placeholder="Klasse suchen …">
+              <div class="directory-table-wrap"><table class="directory-table"><thead><tr><th>Klasse</th><th>Klassenlehrkräfte</th><th>Status</th></tr></thead><tbody id="directoryClassesBody"><tr><td colspan="3">Noch nicht geladen.</td></tr></tbody></table></div>
+            </section>
+            <section class="directory-card" data-directory-card="students">
+              <div class="directory-card-heading"><div><h3>Schülerverzeichnis</h3><p id="directoryStudentsCount">Noch nicht geladen</p></div><span class="directory-symbol">S</span></div>
+              <label class="visually-hidden" for="directoryStudentsSearch">Schülerinnen und Schüler durchsuchen</label>
+              <input class="directory-search" id="directoryStudentsSearch" data-directory-search="students" type="search" placeholder="Name oder Klasse suchen …">
+              <div class="directory-table-wrap"><table class="directory-table"><thead><tr><th>Name</th><th>Klasse</th><th>Status</th></tr></thead><tbody id="directoryStudentsBody"><tr><td colspan="3">Noch nicht geladen.</td></tr></tbody></table></div>
+            </section>
+          </div>
+          <p class="directory-footnote">Die Anzeige richtet sich nach den Leseberechtigungen des verbundenen WebUntis-Kontos. Nicht freigegebene Verzeichnisse werden als nicht verfügbar gekennzeichnet.</p>
+        </section>
       </section>
     </section>
     <footer class="footer"><span>Schulassistent</span><span>Ein persönlicher, freiwilliger Schulplaner</span></footer>
