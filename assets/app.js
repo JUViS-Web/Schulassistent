@@ -1,6 +1,7 @@
 const API_URL = "https://euiiazuknzxbtpsvjwwj.supabase.co/functions/v1/schulassistent-api";
 const ACCESS_TEST_URL = "https://euiiazuknzxbtpsvjwwj.supabase.co/functions/v1/webuntis-access-test";
 const DEVICE_TOKEN_KEY = "schulassistent_device_token";
+const VAPID_PUBLIC_KEY = "BO9kUFlpGrP_IUWztSvNjnCMqrK0xaX2Qm8uqUVC3X1Er1HHlQ6Tp-311GtwYXj2qZnh-gH6XG6McqUdtltCCc8";
 const $ = (selector) => document.querySelector(selector);
 
 let deviceToken = localStorage.getItem(DEVICE_TOKEN_KEY) || "";
@@ -66,6 +67,80 @@ async function api(action, body = {}, token = deviceToken) {
   }
   return result;
 }
+
+function base64UrlToUint8Array(value) {
+  const padding = "=".repeat((4 - value.length % 4) % 4);
+  const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(base64);
+  return Uint8Array.from(raw, character => character.charCodeAt(0));
+}
+async function updatePushStatus() {
+  const button = $("#pushToggleButton");
+  const status = $("#pushStatus");
+  if (!button || !status) return;
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    button.disabled = true;
+    status.textContent = "Push wird von diesem Browser nicht unterstützt.";
+    return;
+  }
+  try {
+    const registration = await navigator.serviceWorker.register("./sw.js?v=20261211-13");
+    const subscription = await registration.pushManager.getSubscription();
+    button.disabled = false;
+    button.textContent = subscription ? "Push deaktivieren" : "Push aktivieren";
+    status.textContent = subscription
+      ? "Push-Benachrichtigungen sind für dieses Gerät aktiviert."
+      : "Noch nicht aktiviert. Die Freigabe erfolgt erst nach einem Klick auf „Push aktivieren“.";
+  } catch (error) {
+    button.disabled = true;
+    status.textContent = "Push konnte nicht vorbereitet werden: " + error.message;
+  }
+}
+async function togglePushNotifications() {
+  const button = $("#pushToggleButton");
+  const status = $("#pushStatus");
+  if (!button || !status || !deviceToken) return;
+  button.disabled = true;
+  try {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+      throw new Error("Dieser Browser unterstützt keine Web-Push-Benachrichtigungen.");
+    }
+    const registration = await navigator.serviceWorker.register("./sw.js?v=20261211-13");
+    const existing = await registration.pushManager.getSubscription();
+    if (existing) {
+      await api("delete_push_subscription");
+      await existing.unsubscribe();
+      status.textContent = "Push-Benachrichtigungen wurden deaktiviert.";
+    } else {
+      const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches ||
+        navigator.standalone === true;
+      if (isAppleMobile && !isStandalone) {
+        throw new Error("Auf iPhone und iPad muss der Schulassistent zuerst über „Zum Home-Bildschirm“ installiert werden. Öffne anschließend die App und aktiviere Push dort.");
+      }
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        throw new Error(permission === "denied"
+          ? "Mitteilungen wurden im Browser blockiert. Ändere die Freigabe in den Geräteeinstellungen."
+          : "Die Freigabe für Mitteilungen wurde nicht erteilt.");
+      }
+      const subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: base64UrlToUint8Array(VAPID_PUBLIC_KEY)
+      });
+      await api("save_push_subscription", { subscription: subscription.toJSON() });
+      status.textContent = "Push-Benachrichtigungen wurden aktiviert.";
+    }
+  } catch (error) {
+    status.textContent = error.message || "Push konnte nicht eingerichtet werden.";
+    status.classList.add("error");
+  } finally {
+    button.disabled = false;
+    await updatePushStatus();
+  }
+}
+
 function showSetup() {
   document.body.classList.remove("app-active");
   stopRefreshTimer();
@@ -615,6 +690,7 @@ function renderSelectedWeek() {
 }
 async function openApp(refreshTimetable = true) {
   showApp();
+  await updatePushStatus();
   selectedWeekStart = getMonday(new Date());
   updateWeekLabel();
   await refreshCachedData();
@@ -648,6 +724,7 @@ $("#setupForm").addEventListener("submit", async event => {
 $("#refreshTimetableButton").addEventListener("click", refreshTimetableFromUntis);
 $("#accessTestButton").addEventListener("click", runWebUntisAccessTest);
 $("#refreshSubstitutionsButton").addEventListener("click", refreshCachedData);
+$("#pushToggleButton").addEventListener("click", togglePushNotifications);
 $("#weekBack").addEventListener("click", () => {
   selectedWeekStart = addDays(selectedWeekStart, -7);
   renderSelectedWeek();
