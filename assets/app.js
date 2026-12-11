@@ -104,121 +104,6 @@ function updateLastRefresh() {
 }
 
 
-async function runWebUntisDiagnostic() {
-  if (!deviceToken || busy) return;
-  const button = $("#runWebUntisDiagnosticButton");
-  const output = $("#webUntisDiagnosticResult");
-  button.disabled = true;
-  button.textContent = "Datenbereiche werden geprüft …";
-  output.hidden = false;
-  output.replaceChildren();
-  const loading = document.createElement("p");
-  loading.textContent = "WebUntis wird einmalig auf verfügbare Datenbereiche geprüft. Das kann bis zu einer Minute dauern.";
-  output.append(loading);
-  try {
-    const response = await fetch("https://euiiazuknzxbtpsvjwwj.supabase.co/functions/v1/webuntis-data-test", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-device-token": deviceToken },
-      body: JSON.stringify({}),
-      cache: "no-store"
-    });
-    const report = await response.json().catch(() => ({}));
-    if (!response.ok || !report.ok) throw new Error(report.message || report.error || "Der Diagnosetest ist fehlgeschlagen.");
-    output.replaceChildren();
-    const summary = document.createElement("p");
-    summary.className = "diagnostic-summary";
-    summary.textContent = "Test abgeschlossen: " + report.tested + " Prüfungen · " +
-      report.summary.available + " verfügbar · " + report.summary.empty + " leer · " +
-      report.summary.failed + " nicht erfolgreich";
-    output.append(summary);
-    const groups = new Map();
-    for (const item of report.results || []) {
-      if (!groups.has(item.category)) groups.set(item.category, []);
-      groups.get(item.category).push(item);
-    }
-    for (const [category, items] of groups) {
-      const section = document.createElement("section");
-      section.className = "diagnostic-group";
-      const heading = document.createElement("h4");
-      heading.textContent = category;
-      section.append(heading);
-      for (const item of items) {
-        const row = document.createElement("div");
-        row.className = "diagnostic-row";
-        const title = document.createElement("strong");
-        title.textContent = item.label;
-        const status = document.createElement("span");
-        status.className = "diagnostic-status " + item.status;
-        status.textContent = item.status === "available" ? "Verfügbar · " + item.records + " Datensätze" :
-          item.status === "empty" ? "Abruf erfolgreich · keine Einträge" : "Nicht erfolgreich";
-        row.append(title, status);
-        if (item.fields?.length) {
-          const fields = document.createElement("small");
-          fields.textContent = "Felder: " + item.fields.join(", ");
-          row.append(fields);
-        }
-        if (item.error) {
-          const error = document.createElement("small");
-          error.textContent = "Rückmeldung: " + item.error;
-          row.append(error);
-        }
-        section.append(row);
-        if (Array.isArray(item.preview) && item.preview.length) {
-          const previewHeading = document.createElement("p");
-          previewHeading.className = "diagnostic-preview-heading";
-          previewHeading.textContent = "Vorschau · " + item.preview.length + " von " + item.records + " Datensätzen";
-          section.append(previewHeading);
-          const scroll = document.createElement("div");
-          scroll.className = "diagnostic-preview-scroll";
-          const table = document.createElement("table");
-          table.className = "diagnostic-preview-table";
-          const columns = [...new Set(item.preview.flatMap(record => Object.keys(record)))];
-          const thead = document.createElement("thead");
-          const headRow = document.createElement("tr");
-          for (const column of columns) {
-            const th = document.createElement("th");
-            th.textContent = column;
-            headRow.append(th);
-          }
-          thead.append(headRow);
-          table.append(thead);
-          const tbody = document.createElement("tbody");
-          for (const record of item.preview) {
-            const tr = document.createElement("tr");
-            for (const column of columns) {
-              const td = document.createElement("td");
-              const value = record[column];
-              td.textContent = value === null || value === undefined ? "—" : String(value);
-              tr.append(td);
-            }
-            tbody.append(tr);
-          }
-          table.append(tbody);
-          scroll.append(table);
-          section.append(scroll);
-        }
-      }
-      output.append(section);
-    }
-    const note = document.createElement("p");
-    note.className = "diagnostic-note";
-    note.textContent = report.note || "";
-    output.append(note);
-    const timestamp = document.createElement("small");
-    timestamp.textContent = "Durchgeführt: " + new Date(report.completedAt).toLocaleString("de-DE");
-    output.append(timestamp);
-  } catch (error) {
-    output.replaceChildren();
-    const message = document.createElement("p");
-    message.className = "diagnostic-error";
-    message.textContent = "Test fehlgeschlagen: " + error.message;
-    output.append(message);
-  } finally {
-    button.disabled = false;
-    button.textContent = "WebUntis-Datentest starten";
-  }
-}
-
 async function registerDevice(username, password) {
   return api("register", { username, password }, "");
 }
@@ -593,7 +478,6 @@ $("#setupForm").addEventListener("submit", async event => {
 });
 
 $("#refreshTimetableButton").addEventListener("click", refreshTimetableFromUntis);
-$("#runWebUntisDiagnosticButton").addEventListener("click", runWebUntisDiagnostic);
 $("#refreshSubstitutionsButton").addEventListener("click", refreshCachedData);
 $("#weekBack").addEventListener("click", () => {
   selectedWeekStart = addDays(selectedWeekStart, -7);
