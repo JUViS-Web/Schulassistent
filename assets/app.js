@@ -893,7 +893,8 @@ $("#setupForm").addEventListener("submit", async event => {
 });
 
 $("#refreshTimetableButton").addEventListener("click", refreshTimetableFromUntis);
-$("#refreshClassTimetableButton").addEventListener("click", refreshClassTimetable);\n$("#runTimetableDiagnosticButton").addEventListener("click", runTimetableDiagnostic);
+$("#refreshClassTimetableButton").addEventListener("click", refreshClassTimetable);
+$("#runTimetableDiagnosticButton").addEventListener("click", runTimetableDiagnostic);
 $("#directoryRefreshButton").addEventListener("click", () => loadDirectories(true));
 document.querySelectorAll("[data-app-view]").forEach(button => {
   button.addEventListener("click", () => switchAppView(button.dataset.appView));
