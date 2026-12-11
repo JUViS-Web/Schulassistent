@@ -221,10 +221,20 @@ function renderDirectoryRows(type) {
         .map(id => teachersById.get(Number(id))?.longName || teachersById.get(Number(id))?.name || "ID " + id);
       return { values: [item.longName || item.name || "Klasse " + item.id, teacherNames.join(", "), directoryActiveLabel(item.active)] };
     }
-    const classItem = item.classId == null ? null : classesById.get(Number(item.classId));
-    const studentName = [item.foreName || item.forename || item.firstName || item.firstname, item.name || item.lastName || item.lastname].filter(Boolean).join(" ") || item.longName || "Schüler/in " + item.id;
+    const classId = item.classId ?? item.klasseId ?? item.classID ?? item.klasseID;
+    const classItem = classId == null ? null : classesById.get(Number(classId));
+    const firstName = String(item.foreName || item.forename || item.firstName || item.firstname || "").trim();
+    let lastName = String(item.name || item.lastName || item.lastname || "").trim();
+    // Manche WebUntis-Datensätze liefern den Nachnamen versehentlich mit
+    // angehängtem Vornamen. Diesen doppelten Teil entfernen.
+    if (firstName && lastName.toLocaleLowerCase("de-DE").endsWith(firstName.toLocaleLowerCase("de-DE")) &&
+        lastName.length > firstName.length) {
+      lastName = lastName.slice(0, -firstName.length).trim();
+    }
+    const studentName = String(item.longName || "").trim() ||
+      [firstName, lastName].filter(Boolean).join(" ") || "Schüler/in " + item.id;
     return { values: [studentName,
-      classItem?.name || classItem?.longName || (item.classId == null ? "–" : "ID " + item.classId),
+      classItem?.name || classItem?.longName || (classId == null ? "–" : "ID " + classId),
       item.gender || "–", directoryActiveLabel(item.active)] };
   });
   const term = search.value.trim().toLocaleLowerCase("de-DE");
