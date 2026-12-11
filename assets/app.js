@@ -358,7 +358,7 @@ async function refreshClassTimetable() {
   const end = addDays(start, 55);
   try {
     const result = await api("refresh_class_timetable", {
-      className: "8a",
+      className: "8b",
       startDate: toUntisDate(start),
       endDate: toUntisDate(end)
     });
