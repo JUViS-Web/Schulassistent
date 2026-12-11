@@ -161,13 +161,13 @@ async function refreshCachedData() {
   }
 }
 function mergeLessons(baseLessons, substitutions) {
-  const key = item => [item.date, item.startTime, item.endTime].join("-");
+  const key = item => [item.date, item.startTime, item.endTime, item.lessonNumber ?? "", item.studentGroup ?? ""].join("-");
   const changes = new Map((substitutions || []).map(item => [key(item), item]));
   const merged = (baseLessons || []).map(item => {
     const change = changes.get(key(item));
     return change ? { ...item, ...change, hasServerChange: true } : item;
   });
-  const existing = new Set(merged.map(key));
+  const existing = new Set((baseLessons || []).map(key));
   for (const change of substitutions || []) {
     if (!existing.has(key(change))) merged.push({ ...change, hasServerChange: true });
   }
@@ -226,7 +226,7 @@ function renderTimetable(baseLessons) {
       for (const lesson of entries) {
         const code = String(lesson.code || "").toLowerCase();
         const cancelled = code.includes("cancel");
-        const changed = Boolean(lesson.substText) || Boolean(lesson.hasServerChange) || code === "irregular";
+        const changed = Boolean(lesson.hasServerChange) || Boolean(lesson.substText) || code === "irregular" || (lesson.changeTypes || []).length > 0;
         const card = document.createElement("article");
         card.className = "timetable-lesson" + (cancelled ? " is-cancelled" : changed ? " has-change" : "");
         const subject = document.createElement("strong");
@@ -254,7 +254,9 @@ function renderTimetable(baseLessons) {
         }
         if (cancelled || lesson.substText || lesson.code || lesson.hasServerChange) {
           const status = document.createElement("small");
-          status.textContent = cancelled ? "Entfällt" : [lesson.substText, lesson.code, lesson.hasServerChange ? "Vertretungsdaten" : ""].filter(Boolean).join(" · ");
+          const labels = { raum: "Raumänderung", lehrkraft: "Lehrkraftvertretung", fach: "Fachänderung", entfall: "Entfällt", zusatz: "Zusätzlicher Unterricht", sonstiges: "Vertretungsänderung" };
+          const changeLabels = (lesson.changeTypes || []).map(type => labels[type] || type);
+          status.textContent = cancelled ? "Entfällt" : [...changeLabels, lesson.substText, lesson.code && !changeLabels.length ? lesson.code : ""].filter(Boolean).join(" · ");
           card.append(status);
         }
         cell.append(card);
