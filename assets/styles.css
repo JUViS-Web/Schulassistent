@@ -150,3 +150,57 @@ input:focus { border-color: #6b8ed1; box-shadow: 0 0 0 3px rgba(70,112,190,.12);
   .timetable-cell { min-height: 104px; }
   .timetable-lesson { padding: 6px 5px; }
 }
+
+
+/* Korrektur: parallele Unterrichtseinträge nebeneinander darstellen. */
+.timetable-cell {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 5px;
+  min-width: 0;
+}
+.timetable-lesson {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 100%;
+  overflow: hidden;
+}
+.timetable-lesson strong,
+.timetable-lesson span,
+.timetable-lesson small {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.timetable-subjects {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+}
+@media (min-width: 600px) and (max-width: 1100px) {
+  .timetable-grid {
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: 58px repeat(5, minmax(0, 1fr));
+  }
+  .timetable-cell {
+    flex-direction: row;
+    gap: 3px;
+    padding: 3px;
+    min-width: 0;
+  }
+  .timetable-lesson {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    padding: 6px 5px;
+  }
+  .timetable-lesson strong { font-size: 10px; }
+  .timetable-lesson span,
+  .timetable-lesson small { font-size: 9px; }
+}
