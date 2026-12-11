@@ -373,7 +373,7 @@ async function refreshClassTimetable() {
       lessons.forEach(item => {
         const tr = document.createElement("tr");
         const date = String(item.date || "");
-        const dateText = /^\\d{8}$/.test(date) ? date.slice(6,8)+"."+date.slice(4,6)+"."+date.slice(0,4) : date || "–";
+        const dateText = /^\d{8}$/.test(date) ? date.slice(6,8)+"."+date.slice(4,6)+"."+date.slice(0,4) : date || "–";
         const timeText = item.startTime && item.endTime ? String(item.startTime)+"–"+String(item.endTime) : "–";
         const teacher = item.teacherName || item.teacher || (Array.isArray(item.teachers) ? item.teachers.join(", ") : "–");
         const room = item.roomName || item.room || (Array.isArray(item.rooms) ? item.rooms.join(", ") : "–");
