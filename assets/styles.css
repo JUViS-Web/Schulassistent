@@ -328,3 +328,20 @@ body.app-active .refresh-actions .secondary-button { width: 100%; }
  .diagnostic-results { background:#17243a; }
 }
 
+
+
+/* Karten innerhalb einer Tageszelle erhalten eigene Zeitspannen (Subgrid). */
+body.app-active .timetable-cell {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: stretch;
+  min-height: 0;
+}
+body.app-active .timetable-lesson {
+  grid-row: span 1;
+  min-height: 0;
+  height: auto;
+  align-self: stretch;
+}
