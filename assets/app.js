@@ -101,10 +101,22 @@ async function togglePushNotifications() {
   const status = $("#pushStatus");
   if (!button || !status || !deviceToken) return;
   button.disabled = true;
+  status.classList.remove("error");
   try {
     if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
       throw new Error("Dieser Browser unterstützt keine Web-Push-Benachrichtigungen.");
     }
+    const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isStandalone = window.matchMedia("(display-mode: standalone)").matches ||
+      navigator.standalone === true;
+    if (isAppleMobile && !isStandalone) {
+      throw new Error("Auf iPhone und iPad muss der Schulassistent zuerst über „Zum Home-Bildschirm“ installiert werden. Öffne anschließend die App und aktiviere Push dort.");
+    }
+    // iOS verlangt die Berechtigungsabfrage unmittelbar aus der Nutzeraktion.
+    const permissionPromise = Notification.permission === "default"
+      ? Notification.requestPermission()
+      : Promise.resolve(Notification.permission);
     const registration = await navigator.serviceWorker.register("./sw.js?v=20261211-13");
     const existing = await registration.pushManager.getSubscription();
     if (existing) {
@@ -112,14 +124,7 @@ async function togglePushNotifications() {
       await existing.unsubscribe();
       status.textContent = "Push-Benachrichtigungen wurden deaktiviert.";
     } else {
-      const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-      const isStandalone = window.matchMedia("(display-mode: standalone)").matches ||
-        navigator.standalone === true;
-      if (isAppleMobile && !isStandalone) {
-        throw new Error("Auf iPhone und iPad muss der Schulassistent zuerst über „Zum Home-Bildschirm“ installiert werden. Öffne anschließend die App und aktiviere Push dort.");
-      }
-      const permission = await Notification.requestPermission();
+      const permission = await permissionPromise;
       if (permission !== "granted") {
         throw new Error(permission === "denied"
           ? "Mitteilungen wurden im Browser blockiert. Ändere die Freigabe in den Geräteeinstellungen."
@@ -140,7 +145,6 @@ async function togglePushNotifications() {
     await updatePushStatus();
   }
 }
-
 function showSetup() {
   document.body.classList.remove("app-active");
   stopRefreshTimer();
