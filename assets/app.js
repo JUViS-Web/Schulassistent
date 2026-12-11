@@ -241,7 +241,10 @@ function renderTimetable(baseLessons) {
       );
       for (const lesson of entries) {
         const code = String(lesson.code || "").toLowerCase();
-        const cancelled = code.includes("cancel");
+        const cancellationText = String(lesson.substText || "").toLowerCase();
+        const cancelled = code.includes("cancel") ||
+          (lesson.changeTypes || []).includes("entfall") ||
+          /entfällt|entfaellt|unterrichtsausfall/.test(cancellationText);
         const changed = Boolean(lesson.hasServerChange) || Boolean(lesson.substText) || code === "irregular" || (lesson.changeTypes || []).length > 0;
         const card = document.createElement("article");
         card.className = "timetable-lesson" + (cancelled ? " is-cancelled" : changed ? " has-change" : "");
@@ -251,15 +254,21 @@ function renderTimetable(baseLessons) {
           card.style.setProperty("--subject-color", hex);
           card.classList.add("has-subject-color");
         }
-        const subject = document.createElement("strong");
         const subjectDetails = lesson.subjectDetails || [];
         const subjectNames = subjectDetails.map(item => item.name || "Fach " + item.id).filter(Boolean);
-        subject.textContent = subjectNames.length
-          ? subjectNames.join(" / ")
+        const displaySubjects = subjectNames.length
+          ? subjectNames
           : (lesson.subjects || []).length
-            ? lesson.subjects.map(id => "Fach " + id).join(" / ")
-            : (lesson.lessonText || lesson.activityType || "Unterricht");
-        card.append(subject);
+            ? lesson.subjects.map(id => "Fach " + id)
+            : [lesson.lessonText || lesson.activityType || "Unterricht"];
+        const subjectList = document.createElement("div");
+        subjectList.className = "timetable-subjects";
+        for (const name of displaySubjects) {
+          const subject = document.createElement("strong");
+          subject.textContent = name;
+          subjectList.append(subject);
+        }
+        card.append(subjectList);
         const bits = [];
         const teacherDetails = lesson.teacherDetails || [];
         const teacherNames = teacherDetails.map(item => item.name || "LK " + item.id).filter(Boolean);
