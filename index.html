@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#f4f6fa">
   <meta name="description" content="Schulassistent – persönlicher Stundenplan und Schulalltag">
   <title>Schulassistent</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261211-6">
-  <link rel="stylesheet" href="./assets/sync.css?v=20261211-6">
-  <script type="module" src="./assets/app.js?v=20261211-6"></script>
+  <link rel="stylesheet" href="./assets/styles.css?v=20261211-7">
+  <link rel="stylesheet" href="./assets/sync.css?v=20261211-7">
+  <script type="module" src="./assets/app.js?v=20261211-7"></script>
 </head>
 <body>
   <main class="page-shell">
@@ -47,7 +47,6 @@
             <button class="secondary-button" id="refreshTimetableButton" type="button">Stundenplan aktualisieren</button>
             <button class="secondary-button" id="refreshSubstitutionsButton" type="button">Vertretungen aktualisieren</button>
           </div>
-          <div class="diagnostic-launch"><button class="secondary-button" id="runWebUntisDiagnosticButton" type="button">WebUntis-Datentest starten</button><p>Prüft in einem Durchlauf, welche Datenbereiche dein WebUntis-Konto bereitstellt. Es werden keine Daten verändert.</p></div>
           <p class="security-note" id="lastRefresh">Letzte Vertretungsplan-Aktualisierung: noch keine Daten</p>
         </div>
         <div class="week-navigation">
@@ -56,7 +55,6 @@
           <button class="week-nav-button" id="weekForward" type="button" aria-label="Nächste Woche">›</button>
         </div>
         <pre class="test-result" id="appMessage" hidden></pre>
-        <section class="diagnostic-results" id="webUntisDiagnosticResult" hidden aria-live="polite"></section>
         <section class="timetable-view" id="timetableView" hidden aria-live="polite"></section>
       </section>
     </section>
