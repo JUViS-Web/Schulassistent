@@ -353,7 +353,7 @@ async function refreshClassTimetable() {
   if (busy) return;
   button.disabled = true;
   button.textContent = "Wird abgerufen …";
-  status.textContent = "Klassenstundenplan 8a wird bei WebUntis angefragt …";
+  status.textContent = "Klassenstundenplan 8b wird bei WebUntis angefragt …";
   const start = selectedWeekStart;
   const end = addDays(start, 55);
   try {
@@ -367,7 +367,7 @@ async function refreshClassTimetable() {
     if (!lessons.length) {
       const tr = document.createElement("tr"), td = document.createElement("td");
       td.colSpan = 5;
-      td.textContent = result.message || "Für die Klasse 8a wurden keine Unterrichtseinträge zurückgegeben.";
+      td.textContent = result.message || "Für die Klasse 8b wurden keine Unterrichtseinträge zurückgegeben.";
       tr.append(td); body.append(tr);
     } else {
       lessons.forEach(item => {
@@ -385,7 +385,7 @@ async function refreshClassTimetable() {
   } catch (error) {
     const tr = document.createElement("tr"), td = document.createElement("td");
     td.colSpan = 5;
-    td.textContent = "Abruf nicht möglich: " + error.message;
+    let detailText = ""; if (error.detail) { try { const detail = typeof error.detail === "string" ? JSON.parse(error.detail) : error.detail; detailText = [detail.code != null ? "Code " + detail.code : "", detail.message || ""].filter(Boolean).join(" · "); } catch { detailText = String(error.detail); } } td.textContent = "Abruf nicht möglich: " + error.message + (detailText ? " (WebUntis: " + detailText + ")" : "");
     tr.append(td); body.replaceChildren(tr);
     status.textContent = error.code ? "WebUntis meldet: " + error.code : "Klassenstundenplan konnte nicht geladen werden.";
     if (error.code === "invalid_device_token") {
@@ -395,7 +395,7 @@ async function refreshClassTimetable() {
     }
   } finally {
     button.disabled = false;
-    button.textContent = "8a abrufen";
+    button.textContent = "8b abrufen";
   }
 }
 async function refreshTimetableFromUntis() {
