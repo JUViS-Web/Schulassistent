@@ -229,13 +229,14 @@ function renderTimetable(baseLessons) {
   const days = Array.from({ length: 5 }, (_, i) => addDays(selectedWeekStart, i));
   const dayKeys = days.map(toUntisDate);
   const substitutions = appData.substitutions || [];
-  const lessons = mergeLessons(baseLessons, substitutions).filter(item => dayKeys.includes(Number(item.date)));
-  const slots = [...new Map(lessons.map(item => {
-    const key = String(item.startTime) + "-" + String(item.endTime);
-    return [key, { key, startTime: Number(item.startTime), endTime: Number(item.endTime) }];
-  })).values()].sort((a, b) => a.startTime - b.startTime);
+  const lessons = mergeLessons(baseLessons, substitutions).filter(item =>
+    dayKeys.includes(Number(item.date)) &&
+    Number.isFinite(Number(item.startTime)) &&
+    Number.isFinite(Number(item.endTime)) &&
+    Number(item.endTime) > Number(item.startTime)
+  );
 
-  if (!slots.length) {
+  if (!lessons.length) {
     const empty = document.createElement("p");
     empty.className = "timetable-empty";
     empty.textContent = "Für diese Woche sind noch keine Unterrichtsdaten gespeichert. Der Stundenplan wird beim Öffnen der App aktualisiert.";
@@ -259,39 +260,67 @@ function renderTimetable(baseLessons) {
     return (direct.length ? direct : details).map(Number).filter(Number.isFinite).sort((a,b)=>a-b);
   };
   const sameArray = (a,b) => a.length === b.length && a.every((value,index)=>value===b[index]);
+  const statusKey = lesson => JSON.stringify({
+    cancelled: isCancelled(lesson),
+    types: [...(lesson.changeTypes || [])].map(String).sort(),
+    code: String(lesson.code || "").toLowerCase(),
+    text: String(lesson.substText || "").trim().toLowerCase()
+  });
   const canJoin = (first, second) => {
-    if (!first || !second || isCancelled(first) || isCancelled(second) ||
-        isChanged(first) || isChanged(second)) return false;
-    if (Number(first.date) !== Number(second.date) ||
+    if (!first || !second ||
+        Number(first.date) !== Number(second.date) ||
         Number(first.endTime) !== Number(second.startTime) ||
-        String(first.studentGroup || "") !== String(second.studentGroup || "")) return false;
+        String(first.studentGroup || "") !== String(second.studentGroup || "") ||
+        statusKey(first) !== statusKey(second)) return false;
     const aSubjects = valueIds(first, "subjects", "subjectDetails");
     const bSubjects = valueIds(second, "subjects", "subjectDetails");
     const aTeachers = valueIds(first, "teachers", "teacherDetails");
     const bTeachers = valueIds(second, "teachers", "teacherDetails");
     const aRooms = valueIds(first, "rooms", "roomDetails");
     const bRooms = valueIds(second, "rooms", "roomDetails");
-    return aSubjects.length > 0 && aTeachers.length > 0 &&
-      sameArray(aSubjects,bSubjects) && sameArray(aTeachers,bTeachers) && sameArray(aRooms,bRooms);
+    const aActivity = String(first.activityType || first.lessonText || "").trim().toLowerCase();
+    const bActivity = String(second.activityType || second.lessonText || "").trim().toLowerCase();
+    const sameSubject = sameArray(aSubjects,bSubjects);
+    const sameActivity = aActivity === bActivity;
+    return (sameSubject || (!aSubjects.length && !bSubjects.length && sameActivity)) &&
+      sameArray(aTeachers,bTeachers) && sameArray(aRooms,bRooms) &&
+      (aSubjects.length > 0 || aActivity.length > 0);
   };
-  const entriesFor = (dayKey, slot) => lessons.filter(item =>
-    Number(item.date) === dayKey &&
-    String(item.startTime) + "-" + String(item.endTime) === slot.key
+
+  // Alle Anfangs- und Endzeiten bilden die Zeitachse. Dadurch können
+  // Veranstaltungen mehrere Unterrichtszeilen belegen, auch wenn sie
+  // nicht exakt mit einer einzelnen Unterrichtsstunde übereinstimmen.
+  const boundaries = [...new Set(lessons.flatMap(item => [
+    Number(item.startTime), Number(item.endTime)
+  ]))].sort((a,b)=>a-b);
+  const slots = boundaries.slice(0,-1).map((startTime,index) => ({
+    startTime,
+    endTime: boundaries[index + 1]
+  })).filter(slot => slot.endTime > slot.startTime);
+
+  const entriesStartingAt = (dayKey, slot) => lessons.filter(item =>
+    Number(item.date) === dayKey && Number(item.startTime) === slot.startTime
   );
-  const canMergeCell = (dayKey, slotIndex) => {
+  const lessonEndRow = (lesson, slotIndex) => {
+    const endIndex = boundaries.indexOf(Number(lesson.endTime));
+    return endIndex > slotIndex ? endIndex : slotIndex + 1;
+  };
+  const mergePairsAt = (dayKey, slotIndex) => {
     if (slotIndex >= slots.length - 1 ||
-        slots[slotIndex].endTime !== slots[slotIndex + 1].startTime) return false;
-    const first = entriesFor(dayKey, slots[slotIndex]);
-    const second = entriesFor(dayKey, slots[slotIndex + 1]);
-    if (!first.length || first.length !== second.length) return false;
+        slots[slotIndex].endTime !== slots[slotIndex + 1].startTime) return [];
+    const first = entriesStartingAt(dayKey, slots[slotIndex]);
+    const second = entriesStartingAt(dayKey, slots[slotIndex + 1]);
+    if (!first.length || first.length !== second.length) return [];
     const used = new Set();
+    const pairs = [];
     for (const lesson of first) {
       const matches = second.map((candidate,index)=>({candidate,index}))
         .filter(x=>!used.has(x.index) && canJoin(lesson,x.candidate));
-      if (matches.length !== 1) return false;
+      if (matches.length !== 1) return [];
       used.add(matches[0].index);
+      pairs.push({ first: lesson, second: matches[0].candidate });
     }
-    return used.size === second.length;
+    return used.size === second.length ? pairs : [];
   };
 
   const shell = document.createElement("div");
@@ -328,15 +357,26 @@ function renderTimetable(baseLessons) {
     days.forEach((day, dayIndex) => {
       if (consumed[dayIndex].has(slotIndex)) return;
       const dayKey = dayKeys[dayIndex];
-      const entries = entriesFor(dayKey, slot);
-      const mergeDouble = canMergeCell(dayKey, slotIndex);
+      const entries = entriesStartingAt(dayKey, slot);
+      const pairs = mergePairsAt(dayKey, slotIndex);
+      const pairedFirst = new Map(pairs.map(pair => [pair.first, pair.second]));
+      const pairedSecond = new Set(pairs.map(pair => pair.second));
+      const visibleEntries = entries.filter(lesson => !pairedSecond.has(lesson));
+      const spans = visibleEntries.map(lesson => {
+        const second = pairedFirst.get(lesson);
+        const endTime = second ? Number(second.endTime) : Number(lesson.endTime);
+        return Math.max(1, boundaries.indexOf(endTime) - slotIndex);
+      });
+      const rowSpan = Math.max(1, ...spans);
       const cell = document.createElement("div");
       cell.className = "timetable-cell";
-      cell.style.gridRow = mergeDouble ? row + " / span 2" : String(row);
+      cell.style.gridRow = row + " / span " + rowSpan;
       cell.style.gridColumn = String(dayIndex + 2);
-      for (const lesson of entries) {
+
+      for (const lesson of visibleEntries) {
+        const second = pairedFirst.get(lesson);
         const cancelled = isCancelled(lesson);
-        const changed = isChanged(lesson);
+        const changed = isChanged(lesson) || Boolean(second && isChanged(second));
         const card = document.createElement("article");
         card.className = "timetable-lesson" + (cancelled ? " is-cancelled" : changed ? " has-change" : "");
         const subjectColor = String(lesson.subjectDetails?.[0]?.color || "").trim();
@@ -374,13 +414,15 @@ function renderTimetable(baseLessons) {
           meta.textContent = bits.join(" · ");
           card.append(meta);
         }
-        if (mergeDouble) {
+        if (second) {
           const doubleLabel = document.createElement("small");
           doubleLabel.className = "double-period-label";
           doubleLabel.textContent = "Doppelstunde";
           card.append(doubleLabel);
+          consumed[dayIndex].add(slotIndex + 1);
         }
-        if (cancelled || lesson.substText || lesson.code || lesson.hasServerChange) {
+        if (cancelled || lesson.substText || lesson.code || lesson.hasServerChange ||
+            (lesson.changeTypes || []).length) {
           const status = document.createElement("small");
           const labels = { raum: "Raumänderung", lehrkraft: "Lehrkraftvertretung", fach: "Fachänderung", entfall: "Entfällt", zusatz: "Zusätzlicher Unterricht", sonstiges: "Vertretungsänderung" };
           const changeLabels = (lesson.changeTypes || []).map(type => labels[type] || type);
@@ -389,8 +431,7 @@ function renderTimetable(baseLessons) {
         }
         cell.append(card);
       }
-      grid.append(cell);
-      if (mergeDouble) consumed[dayIndex].add(slotIndex + 1);
+      if (visibleEntries.length) grid.append(cell);
     });
   });
   shell.append(grid);
