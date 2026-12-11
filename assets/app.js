@@ -353,12 +353,12 @@ async function refreshClassTimetable() {
   if (busy) return;
   button.disabled = true;
   button.textContent = "Wird abgerufen …";
-  status.textContent = "Klassenstundenplan 8b wird bei WebUntis angefragt …";
+  status.textContent = "Klassenstundenplan 5b wird bei WebUntis angefragt …";
   const start = selectedWeekStart;
   const end = addDays(start, 55);
   try {
     const result = await api("refresh_class_timetable", {
-      className: "8b",
+      className: "5b",
       startDate: toUntisDate(start),
       endDate: toUntisDate(end)
     });
@@ -367,7 +367,7 @@ async function refreshClassTimetable() {
     if (!lessons.length) {
       const tr = document.createElement("tr"), td = document.createElement("td");
       td.colSpan = 5;
-      td.textContent = result.message || "Für die Klasse 8b wurden keine Unterrichtseinträge zurückgegeben.";
+      td.textContent = result.message || "Für die Klasse 5b wurden keine Unterrichtseinträge zurückgegeben.";
       tr.append(td); body.append(tr);
     } else {
       lessons.forEach(item => {
@@ -395,7 +395,7 @@ async function refreshClassTimetable() {
     }
   } finally {
     button.disabled = false;
-    button.textContent = "8b abrufen";
+    button.textContent = "5b abrufen";
   }
 }
 async function refreshTimetableFromUntis() {
