@@ -331,8 +331,10 @@ async function loadDirectories(force = false) {
 }
 function switchAppView(viewName) {
   const isDirectories = viewName === "directories";
-  $("#timetableSection").hidden = isDirectories;
+  const isOtherTimetables = viewName === "otherTimetables";
+  $("#timetableSection").hidden = isDirectories || isOtherTimetables;
   $("#directoriesSection").hidden = !isDirectories;
+  $("#otherTimetablesSection").hidden = !isOtherTimetables;
   document.querySelectorAll("[data-app-view]").forEach(button => {
     const active = button.dataset.appView === viewName;
     button.classList.toggle("is-active", active);
@@ -343,6 +345,58 @@ function switchAppView(viewName) {
 
 async function registerDevice(username, password) {
   return api("register", { username, password }, "");
+}
+async function refreshClassTimetable() {
+  const button = $("#refreshClassTimetableButton");
+  const status = $("#classTimetableStatus");
+  const body = $("#classTimetableBody");
+  if (busy) return;
+  button.disabled = true;
+  button.textContent = "Wird abgerufen …";
+  status.textContent = "Klassenstundenplan 8a wird bei WebUntis angefragt …";
+  const start = selectedWeekStart;
+  const end = addDays(start, 55);
+  try {
+    const result = await api("refresh_class_timetable", {
+      className: "8a",
+      startDate: toUntisDate(start),
+      endDate: toUntisDate(end)
+    });
+    const lessons = result.lessons || result.timetable || [];
+    body.replaceChildren();
+    if (!lessons.length) {
+      const tr = document.createElement("tr"), td = document.createElement("td");
+      td.colSpan = 5;
+      td.textContent = result.message || "Für die Klasse 8a wurden keine Unterrichtseinträge zurückgegeben.";
+      tr.append(td); body.append(tr);
+    } else {
+      lessons.forEach(item => {
+        const tr = document.createElement("tr");
+        const date = String(item.date || "");
+        const dateText = /^\\d{8}$/.test(date) ? date.slice(6,8)+"."+date.slice(4,6)+"."+date.slice(0,4) : date || "–";
+        const timeText = item.startTime && item.endTime ? String(item.startTime)+"–"+String(item.endTime) : "–";
+        const teacher = item.teacherName || item.teacher || (Array.isArray(item.teachers) ? item.teachers.join(", ") : "–");
+        const room = item.roomName || item.room || (Array.isArray(item.rooms) ? item.rooms.join(", ") : "–");
+        [dateText,timeText,item.subjectName || item.subject || item.name || "–",teacher,room].forEach(value => appendDirectoryCell(tr,value));
+        body.append(tr);
+      });
+    }
+    status.textContent = lessons.length + " Unterrichtseinträge · " + new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
+  } catch (error) {
+    const tr = document.createElement("tr"), td = document.createElement("td");
+    td.colSpan = 5;
+    td.textContent = "Abruf nicht möglich: " + error.message;
+    tr.append(td); body.replaceChildren(tr);
+    status.textContent = error.code ? "WebUntis meldet: " + error.code : "Klassenstundenplan konnte nicht geladen werden.";
+    if (error.code === "invalid_device_token") {
+      localStorage.removeItem(DEVICE_TOKEN_KEY);
+      deviceToken = "";
+      showSetup();
+    }
+  } finally {
+    button.disabled = false;
+    button.textContent = "8a abrufen";
+  }
 }
 async function refreshTimetableFromUntis() {
   if (busy) return;
@@ -770,6 +824,7 @@ $("#setupForm").addEventListener("submit", async event => {
 });
 
 $("#refreshTimetableButton").addEventListener("click", refreshTimetableFromUntis);
+$("#refreshClassTimetableButton").addEventListener("click", refreshClassTimetable);
 $("#directoryRefreshButton").addEventListener("click", () => loadDirectories(true));
 document.querySelectorAll("[data-app-view]").forEach(button => {
   button.addEventListener("click", () => switchAppView(button.dataset.appView));
