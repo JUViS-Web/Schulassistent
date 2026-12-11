@@ -163,6 +163,40 @@ async function runWebUntisDiagnostic() {
           row.append(error);
         }
         section.append(row);
+        if (Array.isArray(item.preview) && item.preview.length) {
+          const previewHeading = document.createElement("p");
+          previewHeading.className = "diagnostic-preview-heading";
+          previewHeading.textContent = "Vorschau · " + item.preview.length + " von " + item.records + " Datensätzen";
+          section.append(previewHeading);
+          const scroll = document.createElement("div");
+          scroll.className = "diagnostic-preview-scroll";
+          const table = document.createElement("table");
+          table.className = "diagnostic-preview-table";
+          const columns = [...new Set(item.preview.flatMap(record => Object.keys(record)))];
+          const thead = document.createElement("thead");
+          const headRow = document.createElement("tr");
+          for (const column of columns) {
+            const th = document.createElement("th");
+            th.textContent = column;
+            headRow.append(th);
+          }
+          thead.append(headRow);
+          table.append(thead);
+          const tbody = document.createElement("tbody");
+          for (const record of item.preview) {
+            const tr = document.createElement("tr");
+            for (const column of columns) {
+              const td = document.createElement("td");
+              const value = record[column];
+              td.textContent = value === null || value === undefined ? "—" : String(value);
+              tr.append(td);
+            }
+            tbody.append(tr);
+          }
+          table.append(tbody);
+          scroll.append(table);
+          section.append(scroll);
+        }
       }
       output.append(section);
     }
