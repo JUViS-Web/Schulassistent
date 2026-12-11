@@ -111,3 +111,14 @@ input:focus { border-color: #6b8ed1; box-shadow: 0 0 0 3px rgba(70,112,190,.12);
 .timetable-empty{padding:18px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:13px;line-height:1.5}
 .timetable-grid{grid-template-columns:78px repeat(5,minmax(132px,1fr));min-width:740px}
 @media(prefers-color-scheme:dark){.week-navigation{background:#17243a}.week-nav-button{background:#263d64;color:#dce8ff}}
+
+.timetable-lesson.has-subject-color:not(.is-cancelled) {
+  background: color-mix(in srgb, var(--subject-color) 20%, #ffffff);
+  border-left-color: var(--subject-color);
+}
+@media (prefers-color-scheme: dark) {
+  .timetable-lesson.has-subject-color:not(.is-cancelled) {
+    background: color-mix(in srgb, var(--subject-color) 27%, #203451);
+    border-left-color: var(--subject-color);
+  }
+}
