@@ -168,28 +168,58 @@ function mergeLessons(baseLessons, substitutions) {
   const changes = substitutions || [];
   const used = new Set();
   const slot = item => [item.date, item.startTime, item.endTime].join("-");
-  const subjects = item => { const ids = Array.isArray(item.subjects) ? item.subjects : []; const original = Array.isArray(item.originalSubjects) ? item.originalSubjects.map(x => x.id) : []; return (ids.length ? ids : original).map(Number); };
+  const ids = (item, field, detailsField, originalField) => {
+    const direct = Array.isArray(item[field]) ? item[field] : [];
+    const detail = Array.isArray(item[detailsField]) ? item[detailsField].map(x => x.id) : [];
+    const original = Array.isArray(item[originalField]) ? item[originalField].map(x => x.id) : [];
+    return [...new Set((direct.length ? direct : detail.length ? detail : original).map(Number).filter(Number.isFinite))].sort((a,b)=>a-b);
+  };
+  const overlaps = (a,b) => a.length > 0 && b.length > 0 && a.some(id => b.includes(id));
+  const unique = items => items.length === 1 ? items[0] : null;
   const merged = base.map(item => {
     const candidates = changes.map((change, i) => ({ change, i }))
       .filter(x => !used.has(x.i) && slot(x.change) === slot(item));
-    const sameSubject = candidates.filter(x =>
-      subjects(x.change).some(id => subjects(item).includes(id))
+    const itemSubjects = ids(item, "subjects", "subjectDetails", "originalSubjects");
+    const itemTeachers = ids(item, "teachers", "teacherDetails", "originalTeachers");
+    const itemRooms = ids(item, "rooms", "roomDetails", "originalRooms");
+    const identified = candidates.filter(x => {
+      const hasNumber = item.lessonNumber != null && x.change.lessonNumber != null;
+      const hasGroup = Boolean(item.studentGroup) && Boolean(x.change.studentGroup);
+      return (hasNumber || hasGroup) &&
+        (!hasNumber || String(item.lessonNumber) === String(x.change.lessonNumber)) &&
+        (!hasGroup || String(item.studentGroup) === String(x.change.studentGroup));
+    });
+    const sameSubject = candidates.filter(x => overlaps(
+      itemSubjects, ids(x.change, "subjects", "subjectDetails", "originalSubjects")
+    ));
+    const sameTeacherRoom = candidates.filter(x =>
+      overlaps(itemTeachers, ids(x.change, "teachers", "teacherDetails", "originalTeachers")) &&
+      ((!itemRooms.length && !ids(x.change, "rooms", "roomDetails", "originalRooms").length) ||
+        overlaps(itemRooms, ids(x.change, "rooms", "roomDetails", "originalRooms")))
     );
-    let match = sameSubject.length === 1 ? sameSubject[0] : null;
-    if (!match) {
-      const exact = candidates.filter(x =>
-        String(x.change.lessonNumber ?? "") === String(item.lessonNumber ?? "") &&
-        String(x.change.studentGroup ?? "") === String(item.studentGroup ?? "")
-      );
-      if (exact.length === 1) match = exact[0];
-    }
-    // Keine Slot-only-Zuordnung: Ein einzelner Ausfall darf kein paralleles Fach überschreiben.
+    const sameTeacher = candidates.filter(x => overlaps(
+      itemTeachers, ids(x.change, "teachers", "teacherDetails", "originalTeachers")
+    ));
+    const sameRoom = candidates.filter(x => overlaps(
+      itemRooms, ids(x.change, "rooms", "roomDetails", "originalRooms")
+    ));
+    const match = unique(identified) || unique(sameSubject) || unique(sameTeacherRoom) ||
+      unique(sameTeacher) || unique(sameRoom) || unique(candidates);
     if (!match) return item;
     used.add(match.i);
     return { ...item, ...match.change, hasServerChange: true };
   });
   changes.forEach((change, i) => {
-    if (!used.has(i)) merged.push({ ...change, hasServerChange: true });
+    if (used.has(i)) return;
+    const sameTimeLessons = base.filter(item => slot(item) === slot(change));
+    const code = String(change.code || "").toLowerCase();
+    const text = String(change.substText || "").toLowerCase();
+    const cancellation = /cancel|entfall/.test(code) ||
+      /entfällt|entfaellt|unterrichtsausfall/.test(text) ||
+      (change.changeTypes || []).includes("entfall");
+    // Eine unklare Streichung innerhalb eines belegten Zeit-Slots nicht als zweiten Kurs anzeigen.
+    if (cancellation && sameTimeLessons.length) return;
+    merged.push({ ...change, hasServerChange: true });
   });
   return merged;
 }
@@ -202,7 +232,7 @@ function renderTimetable(baseLessons) {
   const lessons = mergeLessons(baseLessons, substitutions).filter(item => dayKeys.includes(Number(item.date)));
   const slots = [...new Map(lessons.map(item => {
     const key = String(item.startTime) + "-" + String(item.endTime);
-    return [key, { key, startTime: item.startTime, endTime: item.endTime }];
+    return [key, { key, startTime: Number(item.startTime), endTime: Number(item.endTime) }];
   })).values()].sort((a, b) => a.startTime - b.startTime);
 
   if (!slots.length) {
@@ -214,6 +244,56 @@ function renderTimetable(baseLessons) {
     return;
   }
 
+  const isCancelled = lesson => {
+    const code = String(lesson.code || "").toLowerCase();
+    const text = String(lesson.substText || "").toLowerCase();
+    return code.includes("cancel") || code.includes("entfall") ||
+      (lesson.changeTypes || []).includes("entfall") ||
+      /entfällt|entfaellt|unterrichtsausfall/.test(text);
+  };
+  const isChanged = lesson => Boolean(lesson.hasServerChange) || Boolean(lesson.substText) ||
+    String(lesson.code || "").toLowerCase() === "irregular" || (lesson.changeTypes || []).length > 0;
+  const valueIds = (lesson, field, detailsField) => {
+    const direct = Array.isArray(lesson[field]) ? lesson[field] : [];
+    const details = Array.isArray(lesson[detailsField]) ? lesson[detailsField].map(x => x.id) : [];
+    return (direct.length ? direct : details).map(Number).filter(Number.isFinite).sort((a,b)=>a-b);
+  };
+  const sameArray = (a,b) => a.length === b.length && a.every((value,index)=>value===b[index]);
+  const canJoin = (first, second) => {
+    if (!first || !second || isCancelled(first) || isCancelled(second) ||
+        isChanged(first) || isChanged(second)) return false;
+    if (Number(first.date) !== Number(second.date) ||
+        Number(first.endTime) !== Number(second.startTime) ||
+        String(first.studentGroup || "") !== String(second.studentGroup || "")) return false;
+    const aSubjects = valueIds(first, "subjects", "subjectDetails");
+    const bSubjects = valueIds(second, "subjects", "subjectDetails");
+    const aTeachers = valueIds(first, "teachers", "teacherDetails");
+    const bTeachers = valueIds(second, "teachers", "teacherDetails");
+    const aRooms = valueIds(first, "rooms", "roomDetails");
+    const bRooms = valueIds(second, "rooms", "roomDetails");
+    return aSubjects.length > 0 && aTeachers.length > 0 &&
+      sameArray(aSubjects,bSubjects) && sameArray(aTeachers,bTeachers) && sameArray(aRooms,bRooms);
+  };
+  const entriesFor = (dayKey, slot) => lessons.filter(item =>
+    Number(item.date) === dayKey &&
+    String(item.startTime) + "-" + String(item.endTime) === slot.key
+  );
+  const canMergeCell = (dayKey, slotIndex) => {
+    if (slotIndex >= slots.length - 1 ||
+        slots[slotIndex].endTime !== slots[slotIndex + 1].startTime) return false;
+    const first = entriesFor(dayKey, slots[slotIndex]);
+    const second = entriesFor(dayKey, slots[slotIndex + 1]);
+    if (!first.length || first.length !== second.length) return false;
+    const used = new Set();
+    for (const lesson of first) {
+      const matches = second.map((candidate,index)=>({candidate,index}))
+        .filter(x=>!used.has(x.index) && canJoin(lesson,x.candidate));
+      if (matches.length !== 1) return false;
+      used.add(matches[0].index);
+    }
+    return used.size === second.length;
+  };
+
   const shell = document.createElement("div");
   shell.className = "timetable-scroll";
   const grid = document.createElement("div");
@@ -222,34 +302,41 @@ function renderTimetable(baseLessons) {
   const corner = document.createElement("div");
   corner.className = "timetable-corner";
   corner.textContent = "Zeit";
+  corner.style.gridRow = "1";
+  corner.style.gridColumn = "1";
   grid.append(corner);
 
-  for (const day of days) {
+  days.forEach((day, dayIndex) => {
     const heading = document.createElement("div");
     heading.className = "timetable-header";
     heading.textContent = day.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" });
+    heading.style.gridRow = "1";
+    heading.style.gridColumn = String(dayIndex + 2);
     grid.append(heading);
-  }
+  });
 
-  for (const slot of slots) {
+  const consumed = days.map(() => new Set());
+  slots.forEach((slot, slotIndex) => {
+    const row = slotIndex + 2;
     const time = document.createElement("div");
     time.className = "timetable-time";
     time.textContent = formatUntisTime(slot.startTime) + "–" + formatUntisTime(slot.endTime);
+    time.style.gridRow = String(row);
+    time.style.gridColumn = "1";
     grid.append(time);
-    for (const dayKey of dayKeys) {
+
+    days.forEach((day, dayIndex) => {
+      if (consumed[dayIndex].has(slotIndex)) return;
+      const dayKey = dayKeys[dayIndex];
+      const entries = entriesFor(dayKey, slot);
+      const mergeDouble = canMergeCell(dayKey, slotIndex);
       const cell = document.createElement("div");
       cell.className = "timetable-cell";
-      const entries = lessons.filter(item =>
-        Number(item.date) === dayKey &&
-        String(item.startTime) + "-" + String(item.endTime) === slot.key
-      );
+      cell.style.gridRow = mergeDouble ? row + " / span 2" : String(row);
+      cell.style.gridColumn = String(dayIndex + 2);
       for (const lesson of entries) {
-        const code = String(lesson.code || "").toLowerCase();
-        const cancellationText = String(lesson.substText || "").toLowerCase();
-        const cancelled = code.includes("cancel") ||
-          (lesson.changeTypes || []).includes("entfall") ||
-          /entfällt|entfaellt|unterrichtsausfall/.test(cancellationText);
-        const changed = Boolean(lesson.hasServerChange) || Boolean(lesson.substText) || code === "irregular" || (lesson.changeTypes || []).length > 0;
+        const cancelled = isCancelled(lesson);
+        const changed = isChanged(lesson);
         const card = document.createElement("article");
         card.className = "timetable-lesson" + (cancelled ? " is-cancelled" : changed ? " has-change" : "");
         const subjectColor = String(lesson.subjectDetails?.[0]?.color || "").trim();
@@ -287,6 +374,12 @@ function renderTimetable(baseLessons) {
           meta.textContent = bits.join(" · ");
           card.append(meta);
         }
+        if (mergeDouble) {
+          const doubleLabel = document.createElement("small");
+          doubleLabel.className = "double-period-label";
+          doubleLabel.textContent = "Doppelstunde";
+          card.append(doubleLabel);
+        }
         if (cancelled || lesson.substText || lesson.code || lesson.hasServerChange) {
           const status = document.createElement("small");
           const labels = { raum: "Raumänderung", lehrkraft: "Lehrkraftvertretung", fach: "Fachänderung", entfall: "Entfällt", zusatz: "Zusätzlicher Unterricht", sonstiges: "Vertretungsänderung" };
@@ -297,8 +390,9 @@ function renderTimetable(baseLessons) {
         cell.append(card);
       }
       grid.append(cell);
-    }
-  }
+      if (mergeDouble) consumed[dayIndex].add(slotIndex + 1);
+    });
+  });
   shell.append(grid);
   view.append(shell);
   view.hidden = false;
