@@ -6,5 +6,13 @@
   "display": "standalone",
   "background_color": "#f4f6fa",
   "theme_color": "#f4f6fa",
-  "description": "Persönlicher Stundenplan und Schulalltag."
+  "description": "Persönlicher Stundenplan und Schulalltag.",
+  "icons": [
+    {
+      "src": "./assets/schulassistent-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }
