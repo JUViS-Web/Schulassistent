@@ -66,12 +66,14 @@ async function api(action, body = {}, token = deviceToken) {
   return result;
 }
 function showSetup() {
+  document.body.classList.remove("app-active");
   stopRefreshTimer();
   $("#appCard").hidden = true;
   $("#setupCard").hidden = false;
   setSetupMessage("");
 }
 function showApp() {
+  document.body.classList.add("app-active");
   $("#setupCard").hidden = true;
   $("#appCard").hidden = false;
 }
