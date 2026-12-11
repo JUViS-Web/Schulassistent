@@ -103,6 +103,88 @@ function updateLastRefresh() {
   if (appData.last_error) node.textContent += " · Letzter Fehler: " + appData.last_error;
 }
 
+
+async function runWebUntisDiagnostic() {
+  if (!deviceToken || busy) return;
+  const button = $("#runWebUntisDiagnosticButton");
+  const output = $("#webUntisDiagnosticResult");
+  button.disabled = true;
+  button.textContent = "Datenbereiche werden geprüft …";
+  output.hidden = false;
+  output.replaceChildren();
+  const loading = document.createElement("p");
+  loading.textContent = "WebUntis wird einmalig auf verfügbare Datenbereiche geprüft. Das kann bis zu einer Minute dauern.";
+  output.append(loading);
+  try {
+    const response = await fetch("https://euiiazuknzxbtpsvjwwj.supabase.co/functions/v1/webuntis-data-test", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-device-token": deviceToken },
+      body: JSON.stringify({}),
+      cache: "no-store"
+    });
+    const report = await response.json().catch(() => ({}));
+    if (!response.ok || !report.ok) throw new Error(report.message || report.error || "Der Diagnosetest ist fehlgeschlagen.");
+    output.replaceChildren();
+    const summary = document.createElement("p");
+    summary.className = "diagnostic-summary";
+    summary.textContent = "Test abgeschlossen: " + report.tested + " Prüfungen · " +
+      report.summary.available + " verfügbar · " + report.summary.empty + " leer · " +
+      report.summary.failed + " nicht erfolgreich";
+    output.append(summary);
+    const groups = new Map();
+    for (const item of report.results || []) {
+      if (!groups.has(item.category)) groups.set(item.category, []);
+      groups.get(item.category).push(item);
+    }
+    for (const [category, items] of groups) {
+      const section = document.createElement("section");
+      section.className = "diagnostic-group";
+      const heading = document.createElement("h4");
+      heading.textContent = category;
+      section.append(heading);
+      for (const item of items) {
+        const row = document.createElement("div");
+        row.className = "diagnostic-row";
+        const title = document.createElement("strong");
+        title.textContent = item.label;
+        const status = document.createElement("span");
+        status.className = "diagnostic-status " + item.status;
+        status.textContent = item.status === "available" ? "Verfügbar · " + item.records + " Datensätze" :
+          item.status === "empty" ? "Abruf erfolgreich · keine Einträge" : "Nicht erfolgreich";
+        row.append(title, status);
+        if (item.fields?.length) {
+          const fields = document.createElement("small");
+          fields.textContent = "Felder: " + item.fields.join(", ");
+          row.append(fields);
+        }
+        if (item.error) {
+          const error = document.createElement("small");
+          error.textContent = "Rückmeldung: " + item.error;
+          row.append(error);
+        }
+        section.append(row);
+      }
+      output.append(section);
+    }
+    const note = document.createElement("p");
+    note.className = "diagnostic-note";
+    note.textContent = report.note || "";
+    output.append(note);
+    const timestamp = document.createElement("small");
+    timestamp.textContent = "Durchgeführt: " + new Date(report.completedAt).toLocaleString("de-DE");
+    output.append(timestamp);
+  } catch (error) {
+    output.replaceChildren();
+    const message = document.createElement("p");
+    message.className = "diagnostic-error";
+    message.textContent = "Test fehlgeschlagen: " + error.message;
+    output.append(message);
+  } finally {
+    button.disabled = false;
+    button.textContent = "WebUntis-Datentest starten";
+  }
+}
+
 async function registerDevice(username, password) {
   return api("register", { username, password }, "");
 }
@@ -477,6 +559,7 @@ $("#setupForm").addEventListener("submit", async event => {
 });
 
 $("#refreshTimetableButton").addEventListener("click", refreshTimetableFromUntis);
+$("#runWebUntisDiagnosticButton").addEventListener("click", runWebUntisDiagnostic);
 $("#refreshSubstitutionsButton").addEventListener("click", refreshCachedData);
 $("#weekBack").addEventListener("click", () => {
   selectedWeekStart = addDays(selectedWeekStart, -7);
