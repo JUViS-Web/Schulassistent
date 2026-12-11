@@ -244,6 +244,12 @@ function renderTimetable(baseLessons) {
         const changed = Boolean(lesson.hasServerChange) || Boolean(lesson.substText) || code === "irregular" || (lesson.changeTypes || []).length > 0;
         const card = document.createElement("article");
         card.className = "timetable-lesson" + (cancelled ? " is-cancelled" : changed ? " has-change" : "");
+        const subjectColor = String(lesson.subjectDetails?.[0]?.color || "").trim();
+        if (/^#?(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(subjectColor)) {
+          const hex = subjectColor.startsWith("#") ? subjectColor : "#" + subjectColor;
+          card.style.setProperty("--subject-color", hex);
+          card.classList.add("has-subject-color");
+        }
         const subject = document.createElement("strong");
         const subjectDetails = lesson.subjectDetails || [];
         const subjectNames = subjectDetails.map(item => item.name || "Fach " + item.id).filter(Boolean);
