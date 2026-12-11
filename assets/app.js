@@ -1,4 +1,5 @@
 const API_URL = "https://euiiazuknzxbtpsvjwwj.supabase.co/functions/v1/schulassistent-api";
+const ACCESS_TEST_URL = "https://euiiazuknzxbtpsvjwwj.supabase.co/functions/v1/webuntis-access-test";
 const DEVICE_TOKEN_KEY = "schulassistent_device_token";
 const $ = (selector) => document.querySelector(selector);
 
@@ -103,6 +104,119 @@ function updateLastRefresh() {
   if (appData.last_error) node.textContent += " · Letzter Fehler: " + appData.last_error;
 }
 
+
+
+function accessTestTime(value) {
+  const raw = String(value ?? "").padStart(4, "0");
+  return /^\\d{4}$/.test(raw) ? raw.slice(0, 2) + ":" + raw.slice(2) : "–";
+}
+function accessTestDate(value) {
+  return /^\\d{8}$/.test(String(value ?? "")) ? formatUntisDate(value) : "–";
+}
+function renderAccessTestTable(rows, timetable = false) {
+  const table = document.createElement("table");
+  table.className = "access-test-table";
+  const head = document.createElement("thead");
+  const header = document.createElement("tr");
+  const columns = timetable
+    ? ["Datum", "Zeit", "Fach / Eintrag", "Lehrkraft", "Raum"]
+    : ["Nr.", "Bezeichnung", "Kürzel / Langname"];
+  columns.forEach(label => { const th = document.createElement("th"); th.textContent = label; header.append(th); });
+  head.append(header); table.append(head);
+  const body = document.createElement("tbody");
+  (rows || []).slice(0, 10).forEach((item, index) => {
+    const tr = document.createElement("tr");
+    const values = timetable
+      ? [accessTestDate(item.date), accessTestTime(item.startTime) + "–" + accessTestTime(item.endTime),
+          (item.subjects || []).join(", ") || item.substitutionText || "Unterricht",
+          (item.teachers || []).join(", ") || "–", (item.rooms || []).join(", ") || "–"]
+      : [String(index + 1), item.name || "Ohne Bezeichnung",
+          [item.shortName, item.longName].filter(Boolean).join(" · ") || "–"];
+    values.forEach(value => { const td = document.createElement("td"); td.textContent = String(value ?? "–"); tr.append(td); });
+    body.append(tr);
+  });
+  if (!(rows || []).length) {
+    const tr = document.createElement("tr"), td = document.createElement("td");
+    td.colSpan = columns.length; td.textContent = "Keine Datensätze zurückgegeben."; tr.append(td); body.append(tr);
+  }
+  table.append(body);
+  return table;
+}
+function renderAccessTestResults(result) {
+  const root = $("#accessTestResults");
+  root.replaceChildren();
+  const addSection = (title, data, timetable = false) => {
+    const card = document.createElement("section");
+    card.className = "access-test-card";
+    const heading = document.createElement("div");
+    heading.className = "access-test-card-heading";
+    const h4 = document.createElement("h4"); h4.textContent = title;
+    const status = document.createElement("span");
+    status.className = data.available ? "access-status available" : "access-status unavailable";
+    status.textContent = data.available ? "Abruf möglich" : "Nicht verfügbar";
+    heading.append(h4, status); card.append(heading);
+    const meta = document.createElement("p"); meta.className = "access-test-meta";
+    meta.textContent = data.count == null ? (data.reason || data.error || "Keine Daten") : data.count + " Datensätze insgesamt" + (data.testedEntity ? " · geprüft: " + data.testedEntity : "");
+    card.append(meta);
+    if (data.sample?.length) card.append(renderAccessTestTable(data.sample, timetable));
+    else if (!data.available && (data.reason || data.error)) {
+      const note = document.createElement("p"); note.className = "access-test-error"; note.textContent = data.reason || data.error; card.append(note);
+    }
+    root.append(card);
+  };
+  const labels = {
+    personal: "Persönlicher Stundenplan",
+    teachers: "Lehrerverzeichnis",
+    classes: "Klassenverzeichnis",
+    rooms: "Raumverzeichnis",
+    subjects: "Fächerverzeichnis",
+    studentGroups: "Kurs- und Gruppenverzeichnis"
+  };
+  Object.entries(result.timetables || {}).forEach(([key, data]) => addSection(data.label || labels[key] || key, data, true));
+  Object.entries(result.categories || {}).forEach(([key, data]) => addSection(labels[key] || key, data, false));
+  const note = document.createElement("p"); note.className = "access-test-note";
+  note.textContent = result.note || "Nur Leseabfragen; es wurden keine Daten gespeichert.";
+  root.append(note);
+  root.hidden = false;
+}
+async function runWebUntisAccessTest() {
+  const button = $("#accessTestButton");
+  const status = $("#accessTestStatus");
+  const root = $("#accessTestResults");
+  if (!deviceToken || button.disabled) return;
+  button.disabled = true;
+  button.textContent = "Prüfung läuft …";
+  status.textContent = "WebUntis-Berechtigungen und Datenbestände werden geprüft. Das kann etwas dauern.";
+  root.hidden = true;
+  try {
+    const response = await fetch(ACCESS_TEST_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-device-token": deviceToken },
+      body: JSON.stringify({}),
+      cache: "no-store"
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || result.ok !== true) {
+      const error = new Error(result.message || result.error || "Die Prüfung ist fehlgeschlagen.");
+      error.code = result.error || "";
+      throw error;
+    }
+    renderAccessTestResults(result);
+    status.textContent = "Prüfung abgeschlossen · " + new Date(result.testedAt).toLocaleString("de-DE") +
+      " · Zeitraum " + accessTestDate(result.dateRange.start) + " bis " + accessTestDate(result.dateRange.end);
+  } catch (error) {
+    status.textContent = "Prüfung fehlgeschlagen: " + error.message;
+    status.classList.add("error");
+    if (error.code === "invalid_device_token") {
+      localStorage.removeItem(DEVICE_TOKEN_KEY);
+      deviceToken = "";
+      showSetup();
+    }
+  } finally {
+    button.disabled = false;
+    button.textContent = "Zugriff erneut testen";
+  }
+}
 
 async function registerDevice(username, password) {
   return api("register", { username, password }, "");
@@ -515,6 +629,7 @@ $("#setupForm").addEventListener("submit", async event => {
 });
 
 $("#refreshTimetableButton").addEventListener("click", refreshTimetableFromUntis);
+$("#accessTestButton").addEventListener("click", runWebUntisAccessTest);
 $("#refreshSubstitutionsButton").addEventListener("click", refreshCachedData);
 $("#weekBack").addEventListener("click", () => {
   selectedWeekStart = addDays(selectedWeekStart, -7);
