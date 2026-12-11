@@ -162,15 +162,30 @@ async function refreshCachedData() {
 }
 function mergeLessons(baseLessons, substitutions) {
   const key = item => [item.date, item.startTime, item.endTime, item.lessonNumber ?? "", item.studentGroup ?? ""].join("-");
-  const changes = new Map((substitutions || []).map(item => [key(item), item]));
-  const merged = (baseLessons || []).map(item => {
-    const change = changes.get(key(item));
-    return change ? { ...item, ...change, hasServerChange: true } : item;
+  const base = baseLessons || [];
+  const changes = substitutions || [];
+  const used = new Set();
+  const merged = base.map(item => {
+    let index = changes.findIndex((change, i) => !used.has(i) && key(change) === key(item));
+    if (index < 0) {
+      const sameSlot = changes.map((change, i) => ({ change, i })).filter(x =>
+        !used.has(x.i) && Number(x.change.date) === Number(item.date) &&
+        Number(x.change.startTime) === Number(item.startTime) &&
+        Number(x.change.endTime) === Number(item.endTime)
+      );
+      const sameSubject = sameSlot.filter(x =>
+        (x.change.subjects || []).some(id => (item.subjects || []).includes(id))
+      );
+      if (sameSubject.length === 1) index = sameSubject[0].i;
+      else if (sameSlot.length === 1) index = sameSlot[0].i;
+    }
+    if (index < 0) return item;
+    used.add(index);
+    return { ...item, ...changes[index], hasServerChange: true };
   });
-  const existing = new Set((baseLessons || []).map(key));
-  for (const change of substitutions || []) {
-    if (!existing.has(key(change))) merged.push({ ...change, hasServerChange: true });
-  }
+  changes.forEach((change, i) => {
+    if (!used.has(i)) merged.push({ ...change, hasServerChange: true });
+  });
   return merged;
 }
 function renderTimetable(baseLessons) {
