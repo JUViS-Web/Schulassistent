@@ -122,3 +122,31 @@ input:focus { border-color: #6b8ed1; box-shadow: 0 0 0 3px rgba(70,112,190,.12);
     border-left-color: var(--subject-color);
   }
 }
+
+/* Stundenplan: Karten füllen ihre Zeit-/Tageszelle vollständig aus. */
+.timetable-cell { align-items: stretch; gap: 4px; padding: 4px; }
+.timetable-lesson { box-sizing: border-box; width: 100%; flex: 1 1 0; min-width: 0; min-height: 100%; justify-content: flex-start; }
+.timetable-subjects { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.timetable-subjects strong { display: block; width: 100%; overflow-wrap: anywhere; }
+.timetable-lesson.is-cancelled { background: #fee2e2 !important; border-color: #ef4444 !important; border-left: 4px solid #dc2626 !important; color: #7f1d1d !important; }
+.timetable-lesson.is-cancelled span, .timetable-lesson.is-cancelled small { color: #991b1b !important; }
+@media (prefers-color-scheme: dark) {
+  .timetable-lesson.is-cancelled { background: #4a1f27 !important; border-color: #b94a55 !important; border-left-color: #ef626c !important; color: #ffe4e6 !important; }
+  .timetable-lesson.is-cancelled span, .timetable-lesson.is-cancelled small { color: #fecdd3 !important; }
+}
+/* iPad-/Tablet-Layout: fünf Wochentage ohne horizontales Scrollen. */
+@media (min-width: 600px) and (max-width: 1100px) {
+  .timetable-scroll { overflow-x: hidden; width: 100%; }
+  .timetable-grid { width: 100%; min-width: 0; grid-template-columns: 62px repeat(5, minmax(0, 1fr)); }
+  .timetable-corner, .timetable-header { padding: 10px 3px; font-size: 11px; overflow-wrap: anywhere; }
+  .timetable-time { padding: 10px 3px; font-size: 10px; }
+  .timetable-cell { min-width: 0; min-height: 112px; padding: 4px; }
+  .timetable-lesson { padding: 7px 6px; gap: 4px; font-size: 10px; }
+  .timetable-lesson strong { font-size: 11px; }
+  .timetable-lesson span, .timetable-lesson small { overflow-wrap: anywhere; font-size: 9px; }
+}
+@media (min-width: 600px) and (max-width: 850px) {
+  .timetable-grid { grid-template-columns: 54px repeat(5, minmax(0, 1fr)); }
+  .timetable-cell { min-height: 104px; }
+  .timetable-lesson { padding: 6px 5px; }
+}
