@@ -1,0 +1,7 @@
+.refresh-actions{display:flex;flex-wrap:wrap;gap:10px}
+.refresh-actions .secondary-button{flex:1 1 190px}
+#appMessage.error{border:1px solid #e8b6b2;background:#fff2f1;color:#9f2d25}
+@media(prefers-color-scheme:dark){#appMessage.error{border-color:#75413e;background:#321f22;color:#ffc2bc}}
+#setupButton:disabled,#refreshTimetableButton:disabled,#refreshSubstitutionsButton:disabled{opacity:.6;cursor:wait}
+.app-card{align-self:center}
+@media(max-width:760px){.refresh-actions{flex-direction:column}.refresh-actions .secondary-button{width:100%}}
