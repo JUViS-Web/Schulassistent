@@ -204,3 +204,88 @@ input:focus { border-color: #6b8ed1; box-shadow: 0 0 0 3px rgba(70,112,190,.12);
   .timetable-lesson span,
   .timetable-lesson small { font-size: 9px; }
 }
+
+
+/* Gesamtlayout für iPad und Desktop */
+body.app-active .content {
+  display: block;
+  width: 100%;
+  max-width: none;
+  padding: 34px 0 48px;
+}
+body.app-active .intro { display: none; }
+body.app-active .app-card {
+  width: 100%;
+  max-width: none;
+  padding: clamp(20px, 2.4vw, 32px);
+}
+body.app-active .timetable-view { width: 100%; }
+body.app-active .timetable-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+body.app-active .timetable-grid {
+  width: 100%;
+  min-width: 900px;
+  grid-template-columns: 72px repeat(5, minmax(150px, 1fr));
+}
+body.app-active .timetable-cell {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 5px;
+  min-width: 0;
+}
+body.app-active .timetable-lesson {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+body.app-active .test-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  align-items: center;
+  gap: 20px 28px;
+}
+body.app-active .test-panel .security-note {
+  grid-column: 1 / -1;
+}
+body.app-active .refresh-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+body.app-active .refresh-actions .secondary-button { width: 100%; }
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  .page-shell { width: 100%; max-width: none; padding: 20px 24px 18px; }
+  .content { display: block; padding: 28px 0 42px; }
+  .intro { max-width: 760px; margin: 0 auto 28px; }
+  .intro h1 { font-size: clamp(38px, 5vw, 52px); }
+  .auth-card, .session-card { width: 100%; max-width: none; }
+  body.app-active .content { padding: 24px 0 36px; }
+  body.app-active .app-card { padding: 22px; }
+  body.app-active .timetable-grid { min-width: 900px; }
+  body.app-active .test-panel {
+    grid-template-columns: minmax(0, 1fr) minmax(230px, 300px);
+  }
+  .footer { padding-left: 0; padding-right: 0; }
+}
+@media (min-width: 1101px) {
+  .page-shell { width: min(1440px, 100%); }
+  body.app-active .content { padding-left: 0; padding-right: 0; }
+  body.app-active .timetable-grid {
+    min-width: 100%;
+    grid-template-columns: 82px repeat(5, minmax(170px, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  body.app-active .content { padding: 16px 0 30px; }
+  body.app-active .app-card { padding: 16px; }
+  body.app-active .test-panel { display: flex; }
+  body.app-active .refresh-actions { display: grid; grid-template-columns: 1fr; }
+  body.app-active .timetable-grid { min-width: 860px; }
+  .topbar { position: relative; }
+}
