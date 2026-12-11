@@ -424,9 +424,16 @@ function renderTimetable(baseLessons) {
     const bRooms = valueIds(second, "rooms", "roomDetails");
     const aActivity = String(first.activityType || first.lessonText || "").trim().toLowerCase();
     const bActivity = String(second.activityType || second.lessonText || "").trim().toLowerCase();
-    return (sameArray(aSubjects,bSubjects) ||
-        (!aSubjects.length && !bSubjects.length && aActivity && aActivity === bActivity)) &&
-      sameArray(aTeachers,bTeachers) && sameArray(aRooms,bRooms) &&
+    const sameLesson = sameArray(aSubjects,bSubjects) ||
+      (!aSubjects.length && !bSubjects.length && aActivity && aActivity === bActivity);
+    // Lehrkraft-/Raumdaten können bei WebUntis zwischen zwei Teilstunden
+    // unvollständig sein. Nur widersprüchliche, beidseitig vorhandene Angaben
+    // verhindern die Zusammenführung; die Eindeutigkeit wird unten zusätzlich
+    // über genau einen passenden Nachfolger und Vorgänger abgesichert.
+    const compatibleMetadata = (a,b) => !a.length || !b.length || sameArray(a,b);
+    return sameLesson &&
+      compatibleMetadata(aTeachers,bTeachers) &&
+      compatibleMetadata(aRooms,bRooms) &&
       (aSubjects.length > 0 || aActivity.length > 0);
   };
 
