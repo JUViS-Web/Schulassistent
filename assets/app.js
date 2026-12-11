@@ -447,8 +447,10 @@ function renderTimetable(baseLessons) {
   const entriesStartingAt = (dayKey, slot) => lessons.filter(item =>
     Number(item.date) === dayKey && Number(item.startTime) === slot.startTime
   );
-  const mergePairsAt = (dayKey, slotIndex) => {
-    const first = entriesStartingAt(dayKey, slots[slotIndex]);
+  // Paarungen einmal pro Tag berechnen. So bleibt die zweite Teilstunde
+  // auch in ihrer eigenen Zeitzeile ausgeblendet und erscheint nicht doppelt.
+  const mergePairsAt = (dayKey) => {
+    const first = lessons.filter(item => Number(item.date) === dayKey);
     if (!first.length) return [];
     const pairs = [];
     const usedSecond = new Set();
@@ -488,6 +490,14 @@ function renderTimetable(baseLessons) {
   corner.style.gridColumn = "1";
   grid.append(corner);
 
+  const dayPairings = new Map(dayKeys.map(dayKey => {
+    const pairs = mergePairsAt(dayKey);
+    return [dayKey, {
+      firstToSecond: new Map(pairs.map(pair => [pair.first, pair.second])),
+      pairedSecond: new Set(pairs.map(pair => pair.second))
+    }];
+  }));
+
   days.forEach((day, dayIndex) => {
     const heading = document.createElement("div");
     heading.className = "timetable-header";
@@ -511,9 +521,9 @@ function renderTimetable(baseLessons) {
       const entries = entriesStartingAt(dayKey, slot);
       if (!entries.length) return;
 
-      const pairs = mergePairsAt(dayKey, slotIndex);
-      const pairedFirst = new Map(pairs.map(pair => [pair.first, pair.second]));
-      const pairedSecond = new Set(pairs.map(pair => pair.second));
+      const pairing = dayPairings.get(dayKey);
+      const pairedFirst = pairing.firstToSecond;
+      const pairedSecond = pairing.pairedSecond;
       const visibleEntries = entries.filter(lesson => !pairedSecond.has(lesson));
       const cardSpans = visibleEntries.map(lesson => {
         const second = pairedFirst.get(lesson);
