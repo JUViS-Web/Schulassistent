@@ -60,6 +60,7 @@ async function api(action, body = {}, token = deviceToken) {
   if (!response.ok || result.ok === false) {
     const error = new Error(result.message || result.error || "Die Anfrage ist fehlgeschlagen.");
     error.code = result.error || "";
+    error.detail = result.detail || "";
     throw error;
   }
   return result;
@@ -131,7 +132,7 @@ async function refreshTimetableFromUntis() {
     setMessage(result.message + "\nUnterrichtseinträge: " + (result.lessonCount ?? lessons.length) + "\nGespeicherte Schulwochen: 8");
   } catch (error) {
     $("#syncStatus").textContent = "Stundenplan konnte nicht aktualisiert werden.";
-    setMessage("Stundenplanabruf fehlgeschlagen: " + error.message, true);
+    setMessage("Stundenplanabruf fehlgeschlagen: " + error.message + (error.detail ? "\nTechnische Rückmeldung: " + error.detail : ""), true);
     if (error.code === "invalid_device_token") {
       localStorage.removeItem(DEVICE_TOKEN_KEY);
       deviceToken = "";
