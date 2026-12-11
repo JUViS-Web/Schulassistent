@@ -328,13 +328,3 @@ body.app-active .refresh-actions .secondary-button { width: 100%; }
  .diagnostic-results { background:#17243a; }
 }
 
-
-.diagnostic-preview-heading { margin: 10px 0 7px; color: var(--muted); font-size: 12px; font-weight: 700; }
-.diagnostic-preview-scroll { width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
-.diagnostic-preview-table { width: 100%; border-collapse: collapse; font-size: 11px; white-space: nowrap; }
-.diagnostic-preview-table th, .diagnostic-preview-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; }
-.diagnostic-preview-table th { background: #edf2fb; color: #344057; font-weight: 750; }
-.diagnostic-preview-table tr:last-child td { border-bottom: 0; }
-@media(prefers-color-scheme:dark) {
-  .diagnostic-preview-table th { background: #25344d; color: #e3eaf7; }
-}
