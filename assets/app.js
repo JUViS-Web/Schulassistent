@@ -108,10 +108,10 @@ function updateLastRefresh() {
 
 function accessTestTime(value) {
   const raw = String(value ?? "").padStart(4, "0");
-  return /^\\d{4}$/.test(raw) ? raw.slice(0, 2) + ":" + raw.slice(2) : "–";
+  return /^\d{4}$/.test(raw) ? raw.slice(0, 2) + ":" + raw.slice(2) : "–";
 }
 function accessTestDate(value) {
-  return /^\\d{8}$/.test(String(value ?? "")) ? formatUntisDate(value) : "–";
+  return /^\d{8}$/.test(String(value ?? "")) ? formatUntisDate(value) : "–";
 }
 function renderAccessTestTable(rows, timetable = false) {
   const table = document.createElement("table");
