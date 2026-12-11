@@ -230,13 +230,23 @@ function renderTimetable(baseLessons) {
         const card = document.createElement("article");
         card.className = "timetable-lesson" + (cancelled ? " is-cancelled" : changed ? " has-change" : "");
         const subject = document.createElement("strong");
-        subject.textContent = (lesson.subjects || []).length
-          ? lesson.subjects.map(id => "Fach " + id).join(" / ")
-          : (lesson.lessonText || lesson.activityType || "Unterricht");
+        const subjectDetails = lesson.subjectDetails || [];
+        const subjectNames = subjectDetails.map(item => item.name || "Fach " + item.id).filter(Boolean);
+        subject.textContent = subjectNames.length
+          ? subjectNames.join(" / ")
+          : (lesson.subjects || []).length
+            ? lesson.subjects.map(id => "Fach " + id).join(" / ")
+            : (lesson.lessonText || lesson.activityType || "Unterricht");
         card.append(subject);
         const bits = [];
-        if (lesson.teachers?.length) bits.push("LK " + lesson.teachers.join(", "));
-        if (lesson.rooms?.length) bits.push("Raum " + lesson.rooms.join(", "));
+        const teacherDetails = lesson.teacherDetails || [];
+        const teacherNames = teacherDetails.map(item => item.name || "LK " + item.id).filter(Boolean);
+        const roomDetails = lesson.roomDetails || [];
+        const roomNames = roomDetails.map(item => item.name || "Raum " + item.id).filter(Boolean);
+        if (teacherNames.length) bits.push(teacherNames.join(", "));
+        else if (lesson.teachers?.length) bits.push("LK " + lesson.teachers.join(", "));
+        if (roomNames.length) bits.push("Raum " + roomNames.join(", "));
+        else if (lesson.rooms?.length) bits.push("Raum " + lesson.rooms.join(", "));
         if (bits.length) {
           const meta = document.createElement("span");
           meta.textContent = bits.join(" · ");
