@@ -13,7 +13,7 @@
   <title>Schulassistent</title>
   <link rel="stylesheet" href="./assets/styles.css?v=20261211-14">
   <link rel="stylesheet" href="./assets/sync.css?v=20261211-12">
-  <script type="module" src="./assets/app.js?v=20261211-23"></script>
+  <script type="module" src="./assets/app.js?v=20261211-24"></script>
 </head>
 <body>
   <main class="page-shell">
@@ -104,7 +104,13 @@
             <button class="secondary-button" id="refreshClassTimetableButton" type="button">5b abrufen</button>
           </div>
           <section class="directory-card">
-            <div class="directory-card-heading"><div><h3>Klasse 5b</h3><p id="classTimetableStatus">Noch nicht abgerufen</p></div><span class="directory-symbol">5b</span></div>
+            <div class="directory-card-heading"><div><h3>Berechtigungsdiagnose</h3><p>Prüft nacheinander alle Klassen aus deinem WebUntis-Klassenverzeichnis.</p></div><button class="secondary-button" id="runTimetableDiagnosticButton" type="button">Alle Klassen prüfen</button></div>
+            <p class="directory-status" id="timetableDiagnosticStatus" role="status" aria-live="polite">Noch nicht gestartet. Die Diagnose führt ausschließlich lesende Stundenplanabfragen für die aktuelle Woche aus.</p>
+            <p class="directory-status" id="timetableDiagnosticSummary">Noch keine Ergebnisse</p>
+            <div class="directory-table-wrap"><table class="directory-table"><thead><tr><th>Klasse</th><th>Ergebnis</th><th>WebUntis-Rückmeldung</th></tr></thead><tbody id="timetableDiagnosticBody"><tr><td colspan="3">Starte die Diagnose über „Alle Klassen prüfen“.</td></tr></tbody></table></div>
+          </section>
+          <section class="directory-card">
+            <div class="directory-card-heading"><div><h3>Einzeltest: Klasse 5b</h3><p id="classTimetableStatus">Noch nicht abgerufen</p></div><span class="directory-symbol">5b</span></div>
             <div class="directory-table-wrap"><table class="directory-table"><thead><tr><th>Datum</th><th>Zeit</th><th>Fach</th><th>Lehrkraft</th><th>Raum</th></tr></thead><tbody id="classTimetableBody"><tr><td colspan="5">Starte den Abruf über „5b abrufen“.</td></tr></tbody></table></div>
           </section>
         </section>
