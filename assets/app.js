@@ -202,6 +202,18 @@ function appendDirectoryCell(row, value) {
   cell.textContent = value == null || value === "" ? "–" : String(value);
   row.append(cell);
 }
+function directoryPersonName(item) {
+  const explicit = String(item.longName || item.longname || "").trim();
+  const first = String(item.foreName || item.forename || item.firstName || item.firstname || "").trim();
+  const last = String(item.lastName || item.name || item.lastname || "").trim();
+  if (explicit && (!first || explicit.toLocaleLowerCase("de-DE").includes(first.toLocaleLowerCase("de-DE")))) return explicit;
+  if (first && last) {
+    const a = first.toLocaleLowerCase("de-DE"), b = last.toLocaleLowerCase("de-DE");
+    if (b.endsWith(a) && last.length > first.length) return first + " " + last.slice(0, -first.length).trim();
+    return first + " " + last;
+  }
+  return explicit || first || last || (item.id ? "Datensatz " + item.id : "–");
+}
 function renderDirectoryRows(type) {
   if (!directoryData) return;
   const items = directoryData[type] || [];
@@ -215,7 +227,7 @@ function renderDirectoryRows(type) {
   const classesById = new Map((directoryData.classes || []).map(item => [Number(item.id), item]));
   const rows = items.map(item => {
     if (type === "rooms") return { values: [item.longName || item.name || "Raum " + item.id, item.alternateName, directoryActiveLabel(item.active)] };
-    if (type === "teachers") return { values: [item.longName || item.name || "Lehrkraft " + item.id, item.shortName || item.name, directoryActiveLabel(item.active)] };
+    if (type === "teachers") return { values: [directoryPersonName(item) || "Lehrkraft " + item.id, item.shortName || item.name, directoryActiveLabel(item.active)] };
     if (type === "classes") {
       const teacherNames = [item.teacher1, item.teacher2].filter(value => value != null)
         .map(id => teachersById.get(Number(id))?.longName || teachersById.get(Number(id))?.name || "ID " + id);
@@ -224,15 +236,14 @@ function renderDirectoryRows(type) {
     const classId = item.classId ?? item.klasseId ?? item.classID ?? item.klasseID;
     const classItem = classId == null ? null : classesById.get(Number(classId));
     const firstName = String(item.foreName || item.forename || item.firstName || item.firstname || "").trim();
-    let lastName = String(item.name || item.lastName || item.lastname || "").trim();
+    let lastName = String(item.lastName || item.name || item.lastname || "").trim();
     // Manche WebUntis-Datensätze liefern den Nachnamen versehentlich mit
     // angehängtem Vornamen. Diesen doppelten Teil entfernen.
     if (firstName && lastName.toLocaleLowerCase("de-DE").endsWith(firstName.toLocaleLowerCase("de-DE")) &&
         lastName.length > firstName.length) {
       lastName = lastName.slice(0, -firstName.length).trim();
     }
-    const studentName = String(item.longName || "").trim() ||
-      [firstName, lastName].filter(Boolean).join(" ") || "Schüler/in " + item.id;
+    const studentName = directoryPersonName(item) || "Schüler/in " + item.id;
     return { values: [studentName,
       classItem?.name || classItem?.longName || (classId == null ? "–" : "ID " + classId),
       item.gender || "–", directoryActiveLabel(item.active)] };
@@ -272,7 +283,7 @@ function renderDirectories(result) {
       card.classList.add("directory-unavailable");
       const body = $("#" + bodyIds[type]);
       const tr = document.createElement("tr"), td = document.createElement("td");
-      td.colSpan = 3; td.textContent = "Nicht verfügbar: " + errors[type];
+      td.colSpan = type === "students" ? 4 : 3; td.textContent = "Nicht verfügbar: " + errors[type];
       tr.append(td); body.replaceChildren(tr);
       $("#" + countIds[type]).textContent = "Keine Leseberechtigung oder Abruffehler";
     } else {
