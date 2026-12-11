@@ -49,6 +49,7 @@
         <nav class="app-navigation" aria-label="Hauptmenü">
           <button class="app-nav-button is-active" type="button" data-app-view="timetable">Stundenplan</button>
           <button class="app-nav-button" type="button" data-app-view="directories">Verzeichnisse</button>
+          <button class="app-nav-button" type="button" data-app-view="otherTimetables">Weitere Stundenpläne</button>
         </nav>
         <section class="app-view" id="timetableSection">
         <div class="test-panel">
@@ -96,6 +97,16 @@
             </section>
           </div>
           <p class="directory-footnote">Die Anzeige richtet sich nach den Leseberechtigungen des verbundenen WebUntis-Kontos. Nicht freigegebene Verzeichnisse werden als nicht verfügbar gekennzeichnet.</p>
+        </section>
+        <section class="app-view other-timetables-view" id="otherTimetablesSection" hidden>
+          <div class="directories-heading">
+            <div><span class="eyebrow">WEBUNTIS-KLASSENPLÄNE</span><h2>Weitere Stundenpläne</h2><p>Teste den Abruf eines Klassenstundenplans über dieselbe WebUntis-Verbindung.</p></div>
+            <button class="secondary-button" id="refreshClassTimetableButton" type="button">8a abrufen</button>
+          </div>
+          <section class="directory-card">
+            <div class="directory-card-heading"><div><h3>Klasse 8a</h3><p id="classTimetableStatus">Noch nicht abgerufen</p></div><span class="directory-symbol">8a</span></div>
+            <div class="directory-table-wrap"><table class="directory-table"><thead><tr><th>Datum</th><th>Zeit</th><th>Fach</th><th>Lehrkraft</th><th>Raum</th></tr></thead><tbody id="classTimetableBody"><tr><td colspan="5">Starte den Abruf über „8a abrufen“.</td></tr></tbody></table></div>
+          </section>
         </section>
       </section>
     </section>
