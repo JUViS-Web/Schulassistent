@@ -289,3 +289,21 @@ body.app-active .refresh-actions .secondary-button { width: 100%; }
   body.app-active .timetable-grid { min-width: 860px; }
   .topbar { position: relative; }
 }
+
+
+/* Doppelstunden belegen beide zusammenhängenden Stundenzeilen. */
+.timetable-grid { grid-auto-rows: minmax(100px, auto); }
+.double-period-label {
+  display: inline-block;
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: rgba(82,121,189,.12);
+  color: #355b99 !important;
+  font-size: 9px !important;
+  letter-spacing: .01em;
+}
+@media (prefers-color-scheme: dark) {
+  .double-period-label { background: rgba(112,152,223,.18); color: #c8d9fa !important; }
+}
