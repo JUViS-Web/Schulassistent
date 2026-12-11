@@ -380,16 +380,20 @@ function renderTimetable(baseLessons) {
       const pairedFirst = new Map(pairs.map(pair => [pair.first, pair.second]));
       const pairedSecond = new Set(pairs.map(pair => pair.second));
       const visibleEntries = entries.filter(lesson => !pairedSecond.has(lesson));
-      const cell = document.createElement("div");
-      cell.className = "timetable-cell";
-      cell.style.gridRow = String(row);
-      cell.style.gridColumn = String(dayIndex + 2);
-
-      for (const lesson of visibleEntries) {
+      const cardSpans = visibleEntries.map(lesson => {
         const second = pairedFirst.get(lesson);
         const endTime = second ? Number(second.endTime) : Number(lesson.endTime);
-        const endBoundary = boundaries.indexOf(endTime);
-        const span = Math.max(1, endBoundary - slotIndex);
+        return Math.max(1, boundaries.indexOf(endTime) - slotIndex);
+      });
+      const cellSpan = Math.max(1, ...cardSpans);
+      const cell = document.createElement("div");
+      cell.className = "timetable-cell";
+      cell.style.gridRow = row + " / span " + cellSpan;
+      cell.style.gridColumn = String(dayIndex + 2);
+
+      visibleEntries.forEach((lesson, lessonIndex) => {
+        const second = pairedFirst.get(lesson);
+        const span = cardSpans[lessonIndex];
         const cancelled = isCancelled(lesson);
         const changed = isChanged(lesson) || Boolean(second && isChanged(second));
         const card = document.createElement("article");
@@ -447,7 +451,7 @@ function renderTimetable(baseLessons) {
           card.append(status);
         }
         cell.append(card);
-      }
+      });
       grid.append(cell);
     });
   });
