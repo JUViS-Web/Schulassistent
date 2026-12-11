@@ -211,8 +211,11 @@ function mergeLessons(baseLessons, substitutions) {
     const sameRoom = candidates.filter(x => overlaps(
       itemRooms, ids(x.change, "rooms", "roomDetails", "originalRooms")
     ));
-    const match = unique(identified) || unique(sameSubject) || unique(sameTeacherRoom) ||
-      unique(sameTeacher) || unique(sameRoom) || unique(candidates);
+    // Streichungen dürfen niemals allein anhand des Zeitfensters einem
+    // beliebigen parallelen Fach zugeordnet werden.
+    const cancellation = candidates.some(x => isCancellation(x.change));
+    const match = unique(identified) || unique(sameSubject) ||
+      (!cancellation ? unique(sameTeacherRoom) || unique(sameTeacher) || unique(sameRoom) || unique(candidates) : null);
     if (!match) return item;
     used.add(match.i);
     return { ...item, ...match.change, hasServerChange: true };
@@ -324,21 +327,32 @@ function renderTimetable(baseLessons) {
     Number(item.date) === dayKey && Number(item.startTime) === slot.startTime
   );
   const mergePairsAt = (dayKey, slotIndex) => {
-    if (slotIndex >= slots.length - 1 ||
-        slots[slotIndex].endTime !== slots[slotIndex + 1].startTime) return [];
     const first = entriesStartingAt(dayKey, slots[slotIndex]);
-    const second = entriesStartingAt(dayKey, slots[slotIndex + 1]);
-    if (!first.length || first.length !== second.length) return [];
-    const used = new Set();
+    if (!first.length) return [];
     const pairs = [];
+    const usedSecond = new Set();
     for (const lesson of first) {
-      const matches = second.map((candidate,index)=>({candidate,index}))
-        .filter(x=>!used.has(x.index) && canJoin(lesson,x.candidate));
-      if (matches.length !== 1) return [];
-      used.add(matches[0].index);
-      pairs.push({ first: lesson, second: matches[0].candidate });
+      // Nicht die nächste globale Zeitzeile verwenden: Zeitgrenzen anderer
+      // Wochentage dürfen eine echte Doppelstunde nicht auftrennen.
+      const nextStart = Number(lesson.endTime);
+      const candidates = lessons.filter(candidate =>
+        Number(candidate.date) === dayKey &&
+        Number(candidate.startTime) === nextStart &&
+        canJoin(lesson, candidate)
+      );
+      if (candidates.length !== 1 || usedSecond.has(candidates[0])) continue;
+      const candidate = candidates[0];
+      const competingFirst = lessons.filter(other =>
+        Number(other.date) === dayKey &&
+        Number(other.startTime) < nextStart &&
+        Number(other.endTime) === nextStart &&
+        canJoin(other, candidate)
+      );
+      if (competingFirst.length !== 1) continue;
+      usedSecond.add(candidate);
+      pairs.push({ first: lesson, second: candidate });
     }
-    return used.size === second.length ? pairs : [];
+    return pairs;
   };
 
   const shell = document.createElement("div");
