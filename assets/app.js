@@ -217,8 +217,8 @@ function directoryPersonName(item) {
 function renderDirectoryRows(type) {
   if (!directoryData) return;
   const items = directoryData[type] || [];
-  const bodyIds = { rooms: "directoryRoomsBody", teachers: "directoryTeachersBody", classes: "directoryClassesBody", students: "directoryStudentsBody" };
-  const countIds = { rooms: "directoryRoomsCount", teachers: "directoryTeachersCount", classes: "directoryClassesCount", students: "directoryStudentsCount" };
+  const bodyIds = { teachers: "directoryTeachersBody", classes: "directoryClassesBody" };
+  const countIds = { teachers: "directoryTeachersCount", classes: "directoryClassesCount" };
   const body = $("#" + bodyIds[type]);
   const countNode = $("#" + countIds[type]);
   const search = $("[data-directory-search='" + type + "']");
@@ -273,9 +273,9 @@ function renderDirectoryRows(type) {
 }
 function renderDirectories(result) {
   directoryData = result.directories || {};
-  const labels = { rooms: "Räume", teachers: "Lehrkräfte", classes: "Klassen", students: "Schülerinnen und Schüler" };
-  const bodyIds = { rooms: "directoryRoomsBody", teachers: "directoryTeachersBody", classes: "directoryClassesBody", students: "directoryStudentsBody" };
-  const countIds = { rooms: "directoryRoomsCount", teachers: "directoryTeachersCount", classes: "directoryClassesCount", students: "directoryStudentsCount" };
+  const labels = { teachers: "Lehrkräfte", classes: "Klassen" };
+  const bodyIds = { teachers: "directoryTeachersBody", classes: "directoryClassesBody" };
+  const countIds = { teachers: "directoryTeachersCount", classes: "directoryClassesCount" };
   const errors = result.errors || {};
   for (const type of Object.keys(labels)) {
     const card = $("[data-directory-card='" + type + "']");
@@ -291,8 +291,8 @@ function renderDirectories(result) {
       renderDirectoryRows(type);
     }
   }
-  const total = Object.values(result.counts || {}).reduce((sum, value) => sum + Number(value || 0), 0);
-  const failed = Object.keys(errors).length;
+  const total = ["teachers", "classes"].reduce((sum, type) => sum + Number((result.counts || {})[type] || (directoryData[type] || []).length || 0), 0);
+  const failed = Object.keys(errors).filter(type => labels[type]).length;
   directoryStatus("Aktualisiert " + new Date(result.fetchedAt || Date.now()).toLocaleString("de-DE") +
     " · " + total + " Einträge insgesamt" + (failed ? " · " + failed + " Verzeichnis(se) nicht verfügbar" : ""), failed > 0 && total === 0);
 }
