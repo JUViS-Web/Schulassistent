@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#f4f6fa">
   <meta name="description" content="Schulassistent – persönlicher Stundenplan und Schulalltag">
   <title>Schulassistent</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261210-4">
-  <script type="module" src="./assets/app.js?v=20261210-10"></script>
+  <link rel="stylesheet" href="./assets/styles.css?v=20261211-1">
+  <script type="module" src="./assets/app.js?v=20261211-1"></script>
 </head>
 <body>
   <main class="page-shell">
@@ -21,37 +21,40 @@
         <h1>Alles Wichtige<br><span>für deinen Schultag.</span></h1>
         <p>Stundenplan, Vertretungen und deine eigenen Aufgaben – übersichtlich an einem Ort.</p>
       </div>
-      <section class="auth-card" id="authCard" aria-labelledby="authTitle">
-        <div class="card-heading"><div class="mini-mark">S</div><div><h2 id="authTitle">Anmelden</h2><p id="authSubtitle">Melde dich mit deinem Konto an.</p></div></div>
-        <form id="authForm">
-          <label for="email">E-Mail-Adresse</label>
-          <input id="email" name="email" type="email" autocomplete="email" placeholder="name@beispiel.de" required>
-          <label for="password">Passwort</label>
-          <input id="password" name="password" type="password" autocomplete="current-password" minlength="6" placeholder="Mindestens 6 Zeichen" required>
-          <button class="primary-button" id="submitButton" type="submit">Anmelden</button>
-        </form>
-        <p class="switch-copy" id="switchCopy">Noch kein Konto? <button class="text-button" id="switchMode" type="button">Konto erstellen</button></p>
-        <p class="status-message" id="statusMessage" role="status" aria-live="polite"></p>
-        <p class="security-note">Deine Zugangsdaten werden direkt über Supabase Auth geprüft. Dein Passwort wird nicht in dieser App gespeichert.</p>
-      </section>
-      <section class="session-card" id="sessionCard" hidden>
-        <div class="session-head"><div><span class="eyebrow">DEIN KONTO</span><h2>Du bist angemeldet.</h2><p id="signedInEmail"></p></div><span class="online-dot" aria-label="Angemeldet"></span></div>
-        <div class="test-panel">
-          <div>
-            <h3>Persönlicher Stundenplan</h3>
-            <p>Die App zeigt immer eine vollständige Schulwoche von Montag bis Freitag. Wechsle zwischen Wochen und lade bis zu acht Schulwochen auf einmal aus WebUntis.</p>
-          </div>
+
+      <section class="auth-card setup-card" id="setupCard" aria-labelledby="setupTitle">
+        <div class="card-heading"><div class="mini-mark">S</div><div><h2 id="setupTitle">Schulassistent einrichten</h2><p>Verbinde einmalig dein WebUntis-Konto.</p></div></div>
+        <form id="setupForm">
           <label for="webuntisUsername">WebUntis-Benutzername</label>
-          <input id="webuntisUsername" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Dein WebUntis-Benutzername" required>
+          <input id="webuntisUsername" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Dein WebUntis-Benutzername" required>
           <label for="webuntisPassword">WebUntis-Passwort</label>
-          <input id="webuntisPassword" type="password" autocomplete="new-password" placeholder="Dein WebUntis-Passwort" required>
-          <button class="secondary-button" id="testButton" type="button">8 Wochen laden</button>
-          <p class="security-note">Deine WebUntis-Zugangsdaten werden nur für den Abruf verwendet und nicht gespeichert. Dein persönlicher Stundenplan wird deinem Konto zugeordnet in Supabase gespeichert. Andere Konten können ihn nicht abrufen. Die verwendete WebUntis-Schnittstelle ist nicht offiziell für Schüler-Apps freigegeben.</p>
+          <input id="webuntisPassword" name="password" type="password" autocomplete="current-password" placeholder="Dein WebUntis-Passwort" required>
+          <button class="primary-button" id="setupButton" type="submit">WebUntis verbinden</button>
+        </form>
+        <p class="status-message" id="setupMessage" role="status" aria-live="polite"></p>
+        <p class="security-note">Du benötigst kein zusätzliches Schulassistent-Konto. Dein WebUntis-Passwort wird verschlüsselt in Supabase gespeichert, damit der Vertretungsplan auch bei geschlossener App aktualisiert werden kann. Auf diesem Gerät wird nur ein eigener Zugriffsschlüssel gespeichert.</p>
+      </section>
+
+      <section class="session-card app-card" id="appCard" hidden>
+        <div class="session-head">
+          <div><span class="eyebrow">DEIN SCHULALLTAG</span><h2>Dein Stundenplan</h2><p id="syncStatus">Daten werden geladen …</p></div>
+          <span class="online-dot" aria-label="Gerät verbunden"></span>
         </div>
-        <div class="week-navigation"><button class="week-nav-button" id="weekBack" type="button" aria-label="Vorherige Woche">‹</button><div class="week-range"><strong id="weekLabel"></strong><button class="text-button" id="weekToday" type="button">Heute</button></div><button class="week-nav-button" id="weekForward" type="button" aria-label="Nächste Woche">›</button></div>
-        <pre class="test-result" id="testResult" hidden></pre>
+        <div class="test-panel">
+          <div><h3>WebUntis-Verbindung</h3><p>Der Stundenplan wird beim Öffnen aktualisiert. Der Vertretungsplan wird serverseitig alle fünf Minuten abgerufen – auch wenn diese App geschlossen ist.</p></div>
+          <div class="refresh-actions">
+            <button class="secondary-button" id="refreshTimetableButton" type="button">Stundenplan aktualisieren</button>
+            <button class="secondary-button" id="refreshSubstitutionsButton" type="button">Vertretungen aktualisieren</button>
+          </div>
+          <p class="security-note" id="lastRefresh">Letzte Vertretungsplan-Aktualisierung: noch keine Daten</p>
+        </div>
+        <div class="week-navigation">
+          <button class="week-nav-button" id="weekBack" type="button" aria-label="Vorherige Woche">‹</button>
+          <div class="week-range"><strong id="weekLabel"></strong><button class="text-button" id="weekToday" type="button">Heute</button></div>
+          <button class="week-nav-button" id="weekForward" type="button" aria-label="Nächste Woche">›</button>
+        </div>
+        <pre class="test-result" id="appMessage" hidden></pre>
         <section class="timetable-view" id="timetableView" hidden aria-live="polite"></section>
-        <button class="text-button signout-button" id="signOutButton" type="button">Abmelden</button>
       </section>
     </section>
     <footer class="footer"><span>Schulassistent</span><span>Ein persönlicher, freiwilliger Schulplaner</span></footer>
