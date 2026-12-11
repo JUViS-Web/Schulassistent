@@ -346,6 +346,74 @@ function switchAppView(viewName) {
 async function registerDevice(username, password) {
   return api("register", { username, password }, "");
 }
+function renderTimetableDiagnostic(results) {
+  const body = $("#timetableDiagnosticBody");
+  body.replaceChildren();
+  for (const result of results) {
+    const tr = document.createElement("tr");
+    const cells = [result.className, result.status, result.detail || "–"];
+    cells.forEach(value => appendDirectoryCell(tr, value));
+    tr.classList.toggle("directory-unavailable", result.status !== "Freigegeben");
+    body.append(tr);
+  }
+  $("#timetableDiagnosticSummary").textContent =
+    results.filter(x => x.status === "Freigegeben").length + " freigegeben · " +
+    results.filter(x => x.status === "Keine Berechtigung").length + " nicht freigegeben · " +
+    results.filter(x => x.status === "Fehler").length + " technische Fehler";
+}
+async function runTimetableDiagnostic() {
+  const button = $("#runTimetableDiagnosticButton");
+  const status = $("#timetableDiagnosticStatus");
+  if (busy || !deviceToken) return;
+  const classes = (directoryData?.classes || [])
+    .map(item => String(item.longName || item.name || "").trim())
+    .filter(Boolean);
+  const uniqueClasses = [...new Set(classes)].sort((a,b) => a.localeCompare(b,"de"));
+  if (!uniqueClasses.length) {
+    status.textContent = "Keine Klassen im WebUntis-Klassenverzeichnis gefunden. Bitte zuerst die Verzeichnisse aktualisieren.";
+    return;
+  }
+  button.disabled = true;
+  const results = [];
+  const start = getMonday(new Date());
+  const end = addDays(start, 4);
+  status.textContent = "Diagnose läuft: " + uniqueClasses.length + " Klassen werden nacheinander geprüft. Bitte die App geöffnet lassen.";
+  $("#timetableDiagnosticSummary").textContent = "Prüfung läuft …";
+  $("#timetableDiagnosticBody").replaceChildren();
+  try {
+    for (let index = 0; index < uniqueClasses.length; index++) {
+      const className = uniqueClasses[index];
+      status.textContent = "Prüfe " + className + " (" + (index + 1) + " von " + uniqueClasses.length + ") …";
+      try {
+        const result = await api("refresh_class_timetable", {
+          className,
+          startDate: toUntisDate(start),
+          endDate: toUntisDate(end)
+        });
+        const lessons = result.lessons || result.timetable || [];
+        results.push({ className, status: "Freigegeben", detail: lessons.length + " Einträge im Testzeitraum" });
+      } catch (error) {
+        let detail = error.message || "Abruf fehlgeschlagen";
+        if (error.detail) {
+          try {
+            const parsed = typeof error.detail === "string" ? JSON.parse(error.detail) : error.detail;
+            detail = [parsed.code != null ? "Code " + parsed.code : "", parsed.message || detail].filter(Boolean).join(" · ");
+          } catch { detail += " · " + String(error.detail); }
+        }
+        const denied = /-8509|no right for timetable|keine berechtigung/i.test(detail + " " + error.code);
+        results.push({ className, status: denied ? "Keine Berechtigung" : "Fehler", detail });
+        if (error.code === "invalid_device_token") throw error;
+      }
+      renderTimetableDiagnostic(results);
+    }
+    status.textContent = "Diagnose abgeschlossen. Geprüft wurden " + results.length + " Klassen.";
+  } catch (error) {
+    status.textContent = "Diagnose abgebrochen: " + error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
 async function refreshClassTimetable() {
   const button = $("#refreshClassTimetableButton");
   const status = $("#classTimetableStatus");
@@ -824,7 +892,7 @@ $("#setupForm").addEventListener("submit", async event => {
 });
 
 $("#refreshTimetableButton").addEventListener("click", refreshTimetableFromUntis);
-$("#refreshClassTimetableButton").addEventListener("click", refreshClassTimetable);
+$("#refreshClassTimetableButton").addEventListener("click", refreshClassTimetable);\n$("#runTimetableDiagnosticButton").addEventListener("click", runTimetableDiagnostic);
 $("#directoryRefreshButton").addEventListener("click", () => loadDirectories(true));
 document.querySelectorAll("[data-app-view]").forEach(button => {
   button.addEventListener("click", () => switchAppView(button.dataset.appView));
