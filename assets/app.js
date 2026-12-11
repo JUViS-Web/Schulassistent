@@ -183,7 +183,7 @@ function mergeLessons(baseLessons, substitutions) {
       );
       if (exact.length === 1) match = exact[0];
     }
-    if (!match && candidates.length === 1) match = candidates[0];
+    // Keine Slot-only-Zuordnung: Ein einzelner Ausfall darf kein paralleles Fach überschreiben.
     if (!match) return item;
     used.add(match.i);
     return { ...item, ...match.change, hasServerChange: true };
