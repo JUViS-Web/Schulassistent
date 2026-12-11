@@ -215,7 +215,7 @@ function renderDirectoryRows(type) {
   const classesById = new Map((directoryData.classes || []).map(item => [Number(item.id), item]));
   const rows = items.map(item => {
     if (type === "rooms") return { values: [item.longName || item.name || "Raum " + item.id, item.alternateName, directoryActiveLabel(item.active)] };
-    if (type === "teachers") return { values: [item.longName || item.name || "Lehrkraft " + item.id, item.shortName, directoryActiveLabel(item.active)] };
+    if (type === "teachers") return { values: [item.longName || item.name || "Lehrkraft " + item.id, item.shortName || item.name, directoryActiveLabel(item.active)] };
     if (type === "classes") {
       const teacherNames = [item.teacher1, item.teacher2].filter(value => value != null)
         .map(id => teachersById.get(Number(id))?.longName || teachersById.get(Number(id))?.name || "ID " + id);
@@ -223,7 +223,8 @@ function renderDirectoryRows(type) {
     }
     const classItem = item.classId == null ? null : classesById.get(Number(item.classId));
     return { values: [item.longName || [item.foreName, item.name].filter(Boolean).join(" ") || "Schüler/in " + item.id,
-      classItem?.name || classItem?.longName || (item.classId == null ? "–" : "ID " + item.classId), directoryActiveLabel(item.active)] };
+      classItem?.name || classItem?.longName || (item.classId == null ? "–" : "ID " + item.classId),
+      item.gender || "–", directoryActiveLabel(item.active)] };
   });
   const term = search.value.trim().toLocaleLowerCase("de-DE");
   const filtered = rows.filter(row => row.values.join(" ").toLocaleLowerCase("de-DE").includes(term));
@@ -231,7 +232,7 @@ function renderDirectoryRows(type) {
   body.replaceChildren();
   if (!filtered.length) {
     const tr = document.createElement("tr"), td = document.createElement("td");
-    td.colSpan = 3;
+    td.colSpan = type === "students" ? 4 : 3;
     td.textContent = rows.length ? "Keine passenden Einträge gefunden." : "Keine Datensätze verfügbar.";
     tr.append(td); body.append(tr); return;
   }
@@ -243,7 +244,7 @@ function renderDirectoryRows(type) {
   });
   if (filtered.length > limit) {
     const tr = document.createElement("tr"), td = document.createElement("td");
-    td.colSpan = 3; td.className = "directory-more";
+    td.colSpan = type === "students" ? 4 : 3; td.className = "directory-more";
     td.textContent = "Anzeige auf 100 Einträge begrenzt. Suche eingrenzen, um weitere Treffer zu finden.";
     tr.append(td); body.append(tr);
   }
