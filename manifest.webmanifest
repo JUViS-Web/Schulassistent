@@ -1,0 +1,10 @@
+{
+  "name": "Schulassistent",
+  "short_name": "Schulassistent",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6fa",
+  "theme_color": "#f4f6fa",
+  "description": "Persönlicher Stundenplan und Schulalltag."
+}
