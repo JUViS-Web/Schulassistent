@@ -129,7 +129,6 @@ async function refreshTimetableFromUntis() {
     }
     $("#syncStatus").textContent = "Stundenplan aktualisiert · " + new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
     setMessage(result.message + "\nUnterrichtseinträge: " + (result.lessonCount ?? lessons.length) + "\nGespeicherte Schulwochen: 8");
-    await refreshCachedData();
   } catch (error) {
     $("#syncStatus").textContent = "Stundenplan konnte nicht aktualisiert werden.";
     setMessage("Stundenplanabruf fehlgeschlagen: " + error.message, true);
@@ -140,6 +139,7 @@ async function refreshTimetableFromUntis() {
     }
   } finally {
     setBusy(false);
+    await refreshCachedData();
   }
 }
 async function refreshCachedData() {
