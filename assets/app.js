@@ -164,27 +164,29 @@ async function refreshCachedData() {
   }
 }
 function mergeLessons(baseLessons, substitutions) {
-  const key = item => [item.date, item.startTime, item.endTime, item.lessonNumber ?? "", item.studentGroup ?? ""].join("-");
   const base = baseLessons || [];
   const changes = substitutions || [];
   const used = new Set();
+  const slot = item => [item.date, item.startTime, item.endTime].join("-");
+  const subjects = item => (item.subjects || item.originalSubjects?.map(x => x.id) || []).map(Number);
   const merged = base.map(item => {
-    let index = changes.findIndex((change, i) => !used.has(i) && key(change) === key(item));
-    if (index < 0) {
-      const sameSlot = changes.map((change, i) => ({ change, i })).filter(x =>
-        !used.has(x.i) && Number(x.change.date) === Number(item.date) &&
-        Number(x.change.startTime) === Number(item.startTime) &&
-        Number(x.change.endTime) === Number(item.endTime)
+    const candidates = changes.map((change, i) => ({ change, i }))
+      .filter(x => !used.has(x.i) && slot(x.change) === slot(item));
+    const sameSubject = candidates.filter(x =>
+      subjects(x.change).some(id => subjects(item).includes(id))
+    );
+    let match = sameSubject.length === 1 ? sameSubject[0] : null;
+    if (!match) {
+      const exact = candidates.filter(x =>
+        String(x.change.lessonNumber ?? "") === String(item.lessonNumber ?? "") &&
+        String(x.change.studentGroup ?? "") === String(item.studentGroup ?? "")
       );
-      const sameSubject = sameSlot.filter(x =>
-        (x.change.subjects || []).some(id => (item.subjects || []).includes(id))
-      );
-      if (sameSubject.length === 1) index = sameSubject[0].i;
-      else if (sameSlot.length === 1) index = sameSlot[0].i;
+      if (exact.length === 1) match = exact[0];
     }
-    if (index < 0) return item;
-    used.add(index);
-    return { ...item, ...changes[index], hasServerChange: true };
+    if (!match && candidates.length === 1) match = candidates[0];
+    if (!match) return item;
+    used.add(match.i);
+    return { ...item, ...match.change, hasServerChange: true };
   });
   changes.forEach((change, i) => {
     if (!used.has(i)) merged.push({ ...change, hasServerChange: true });
