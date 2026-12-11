@@ -245,7 +245,7 @@ function renderDirectoryRows(type) {
     }
     const studentName = directoryPersonName(item) || "Schüler/in " + item.id;
     return { values: [studentName,
-      classItem?.name || classItem?.longName || (classId == null ? "–" : "ID " + classId),
+      item.className || classItem?.longName || classItem?.name || (classId == null ? "–" : "ID " + classId),
       item.gender || "–", directoryActiveLabel(item.active)] };
   });
   const term = search.value.trim().toLocaleLowerCase("de-DE");
