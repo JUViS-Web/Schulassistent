@@ -1,5 +1,5 @@
 const API_URL = "https://euiiazuknzxbtpsvjwwj.supabase.co/functions/v1/schulassistent-api";
-const ACCESS_TEST_URL = "https://euiiazuknzxbtpsvjwwj.supabase.co/functions/v1/webuntis-access-test";
+const DIRECTORIES_URL = "https://euiiazuknzxbtpsvjwwj.supabase.co/functions/v1/schulassistent-directories";
 const DEVICE_TOKEN_KEY = "schulassistent_device_token";
 const VAPID_PUBLIC_KEY = "BO9kUFlpGrP_IUWztSvNjnCMqrK0xaX2Qm8uqUVC3X1Er1HHlQ6Tp-311GtwYXj2qZnh-gH6XG6McqUdtltCCc8";
 const $ = (selector) => document.querySelector(selector);
@@ -185,116 +185,137 @@ function updateLastRefresh() {
 
 
 
-function accessTestTime(value) {
-  const raw = String(value ?? "").padStart(4, "0");
-  return /^\d{4}$/.test(raw) ? raw.slice(0, 2) + ":" + raw.slice(2) : "–";
+
+let directoryData = null;
+let directoryLoading = false;
+
+function directoryStatus(message, isError = false) {
+  const node = $("#directoryStatus");
+  node.textContent = message;
+  node.classList.toggle("error", isError);
 }
-function accessTestDate(value) {
-  return /^\d{8}$/.test(String(value ?? "")) ? formatUntisDate(value) : "–";
+function directoryActiveLabel(value) {
+  return value === false ? "Inaktiv" : value === true ? "Aktiv" : "–";
 }
-function renderAccessTestTable(rows, timetable = false) {
-  const table = document.createElement("table");
-  table.className = "access-test-table";
-  const head = document.createElement("thead");
-  const header = document.createElement("tr");
-  const columns = timetable
-    ? ["Datum", "Zeit", "Fach / Eintrag", "Lehrkraft", "Raum"]
-    : ["Nr.", "Bezeichnung", "Kürzel / Langname"];
-  columns.forEach(label => { const th = document.createElement("th"); th.textContent = label; header.append(th); });
-  head.append(header); table.append(head);
-  const body = document.createElement("tbody");
-  (rows || []).slice(0, 10).forEach((item, index) => {
+function appendDirectoryCell(row, value) {
+  const cell = document.createElement("td");
+  cell.textContent = value == null || value === "" ? "–" : String(value);
+  row.append(cell);
+}
+function renderDirectoryRows(type) {
+  if (!directoryData) return;
+  const items = directoryData[type] || [];
+  const bodyIds = { rooms: "directoryRoomsBody", teachers: "directoryTeachersBody", classes: "directoryClassesBody", students: "directoryStudentsBody" };
+  const countIds = { rooms: "directoryRoomsCount", teachers: "directoryTeachersCount", classes: "directoryClassesCount", students: "directoryStudentsCount" };
+  const body = $("#" + bodyIds[type]);
+  const countNode = $("#" + countIds[type]);
+  const search = $("[data-directory-search='" + type + "']");
+  if (!body || !countNode || !search) return;
+  const teachersById = new Map((directoryData.teachers || []).map(item => [Number(item.id), item]));
+  const classesById = new Map((directoryData.classes || []).map(item => [Number(item.id), item]));
+  const rows = items.map(item => {
+    if (type === "rooms") return { values: [item.longName || item.name || "Raum " + item.id, item.alternateName, directoryActiveLabel(item.active)] };
+    if (type === "teachers") return { values: [item.longName || item.name || "Lehrkraft " + item.id, item.shortName, directoryActiveLabel(item.active)] };
+    if (type === "classes") {
+      const teacherNames = [item.teacher1, item.teacher2].filter(value => value != null)
+        .map(id => teachersById.get(Number(id))?.longName || teachersById.get(Number(id))?.name || "ID " + id);
+      return { values: [item.longName || item.name || "Klasse " + item.id, teacherNames.join(", "), directoryActiveLabel(item.active)] };
+    }
+    const classItem = item.classId == null ? null : classesById.get(Number(item.classId));
+    return { values: [item.longName || [item.foreName, item.name].filter(Boolean).join(" ") || "Schüler/in " + item.id,
+      classItem?.name || classItem?.longName || (item.classId == null ? "–" : "ID " + item.classId), directoryActiveLabel(item.active)] };
+  });
+  const term = search.value.trim().toLocaleLowerCase("de-DE");
+  const filtered = rows.filter(row => row.values.join(" ").toLocaleLowerCase("de-DE").includes(term));
+  countNode.textContent = filtered.length === rows.length ? rows.length + " Einträge" : filtered.length + " von " + rows.length + " Einträgen";
+  body.replaceChildren();
+  if (!filtered.length) {
+    const tr = document.createElement("tr"), td = document.createElement("td");
+    td.colSpan = 3;
+    td.textContent = rows.length ? "Keine passenden Einträge gefunden." : "Keine Datensätze verfügbar.";
+    tr.append(td); body.append(tr); return;
+  }
+  const limit = 100;
+  filtered.slice(0, limit).forEach(entry => {
     const tr = document.createElement("tr");
-    const values = timetable
-      ? [accessTestDate(item.date), accessTestTime(item.startTime) + "–" + accessTestTime(item.endTime),
-          (item.subjects || []).join(", ") || item.substitutionText || "Unterricht",
-          (item.teachers || []).join(", ") || "–", (item.rooms || []).join(", ") || "–"]
-      : [String(index + 1), item.name || "Ohne Bezeichnung",
-          [item.shortName, item.longName].filter(Boolean).join(" · ") || "–"];
-    values.forEach(value => { const td = document.createElement("td"); td.textContent = String(value ?? "–"); tr.append(td); });
+    entry.values.forEach(value => appendDirectoryCell(tr, value));
     body.append(tr);
   });
-  if (!(rows || []).length) {
+  if (filtered.length > limit) {
     const tr = document.createElement("tr"), td = document.createElement("td");
-    td.colSpan = columns.length; td.textContent = "Keine Datensätze zurückgegeben."; tr.append(td); body.append(tr);
+    td.colSpan = 3; td.className = "directory-more";
+    td.textContent = "Anzeige auf 100 Einträge begrenzt. Suche eingrenzen, um weitere Treffer zu finden.";
+    tr.append(td); body.append(tr);
   }
-  table.append(body);
-  return table;
 }
-function renderAccessTestResults(result) {
-  const root = $("#accessTestResults");
-  root.replaceChildren();
-  const addSection = (title, data, timetable = false) => {
-    const card = document.createElement("section");
-    card.className = "access-test-card";
-    const heading = document.createElement("div");
-    heading.className = "access-test-card-heading";
-    const h4 = document.createElement("h4"); h4.textContent = title;
-    const status = document.createElement("span");
-    status.className = data.available ? "access-status available" : "access-status unavailable";
-    status.textContent = data.available ? "Abruf möglich" : "Nicht verfügbar";
-    heading.append(h4, status); card.append(heading);
-    const meta = document.createElement("p"); meta.className = "access-test-meta";
-    meta.textContent = data.count == null ? (data.reason || data.error || "Keine Daten") : data.count + " Datensätze insgesamt" + (data.testedEntity ? " · geprüft: " + data.testedEntity : "");
-    card.append(meta);
-    if (data.sample?.length) card.append(renderAccessTestTable(data.sample, timetable));
-    else if (!data.available && (data.reason || data.error)) {
-      const note = document.createElement("p"); note.className = "access-test-error"; note.textContent = data.reason || data.error; card.append(note);
+function renderDirectories(result) {
+  directoryData = result.directories || {};
+  const labels = { rooms: "Räume", teachers: "Lehrkräfte", classes: "Klassen", students: "Schülerinnen und Schüler" };
+  const bodyIds = { rooms: "directoryRoomsBody", teachers: "directoryTeachersBody", classes: "directoryClassesBody", students: "directoryStudentsBody" };
+  const countIds = { rooms: "directoryRoomsCount", teachers: "directoryTeachersCount", classes: "directoryClassesCount", students: "directoryStudentsCount" };
+  const errors = result.errors || {};
+  for (const type of Object.keys(labels)) {
+    const card = $("[data-directory-card='" + type + "']");
+    if (errors[type] && !(directoryData[type] || []).length) {
+      card.classList.add("directory-unavailable");
+      const body = $("#" + bodyIds[type]);
+      const tr = document.createElement("tr"), td = document.createElement("td");
+      td.colSpan = 3; td.textContent = "Nicht verfügbar: " + errors[type];
+      tr.append(td); body.replaceChildren(tr);
+      $("#" + countIds[type]).textContent = "Keine Leseberechtigung oder Abruffehler";
+    } else {
+      card.classList.remove("directory-unavailable");
+      renderDirectoryRows(type);
     }
-    root.append(card);
-  };
-  const labels = {
-    personal: "Persönlicher Stundenplan",
-    teachers: "Lehrerverzeichnis",
-    classes: "Klassenverzeichnis",
-    rooms: "Raumverzeichnis",
-    subjects: "Fächerverzeichnis",
-    studentGroups: "Kurs- und Gruppenverzeichnis"
-  };
-  Object.entries(result.timetables || {}).forEach(([key, data]) => addSection(data.label || labels[key] || key, data, true));
-  Object.entries(result.categories || {}).forEach(([key, data]) => addSection(labels[key] || key, data, false));
-  const note = document.createElement("p"); note.className = "access-test-note";
-  note.textContent = result.note || "Nur Leseabfragen; es wurden keine Daten gespeichert.";
-  root.append(note);
-  root.hidden = false;
+  }
+  const total = Object.values(result.counts || {}).reduce((sum, value) => sum + Number(value || 0), 0);
+  const failed = Object.keys(errors).length;
+  directoryStatus("Aktualisiert " + new Date(result.fetchedAt || Date.now()).toLocaleString("de-DE") +
+    " · " + total + " Einträge insgesamt" + (failed ? " · " + failed + " Verzeichnis(se) nicht verfügbar" : ""), failed > 0 && total === 0);
 }
-async function runWebUntisAccessTest() {
-  const button = $("#accessTestButton");
-  const status = $("#accessTestStatus");
-  const root = $("#accessTestResults");
-  if (!deviceToken || button.disabled) return;
+async function loadDirectories(force = false) {
+  if (!deviceToken || directoryLoading || (directoryData && !force)) return;
+  directoryLoading = true;
+  const button = $("#directoryRefreshButton");
   button.disabled = true;
-  button.textContent = "Prüfung läuft …";
-  status.textContent = "WebUntis-Berechtigungen und Datenbestände werden geprüft. Das kann etwas dauern.";
-  root.hidden = true;
+  button.textContent = "Wird geladen …";
+  directoryStatus("WebUntis-Verzeichnisse werden abgerufen …");
   try {
-    const response = await fetch(ACCESS_TEST_URL, {
+    const response = await fetch(DIRECTORIES_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-device-token": deviceToken },
-      body: JSON.stringify({}),
-      cache: "no-store"
+      body: JSON.stringify({}), cache: "no-store"
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok || result.ok !== true) {
-      const error = new Error(result.message || result.error || "Die Prüfung ist fehlgeschlagen.");
+      const error = new Error(result.message || result.error || "Die Verzeichnisse konnten nicht geladen werden.");
       error.code = result.error || "";
       throw error;
     }
-    renderAccessTestResults(result);
-    status.textContent = "Prüfung abgeschlossen · " + new Date(result.testedAt).toLocaleString("de-DE") +
-      " · Zeitraum " + accessTestDate(result.dateRange.start) + " bis " + accessTestDate(result.dateRange.end);
+    renderDirectories(result);
   } catch (error) {
-    status.textContent = "Prüfung fehlgeschlagen: " + error.message;
-    status.classList.add("error");
+    directoryStatus("Verzeichnisse konnten nicht geladen werden: " + error.message, true);
     if (error.code === "invalid_device_token") {
       localStorage.removeItem(DEVICE_TOKEN_KEY);
       deviceToken = "";
       showSetup();
     }
   } finally {
+    directoryLoading = false;
     button.disabled = false;
-    button.textContent = "Zugriff erneut testen";
+    button.textContent = "Verzeichnisse aktualisieren";
   }
+}
+function switchAppView(viewName) {
+  const isDirectories = viewName === "directories";
+  $("#timetableSection").hidden = isDirectories;
+  $("#directoriesSection").hidden = !isDirectories;
+  document.querySelectorAll("[data-app-view]").forEach(button => {
+    const active = button.dataset.appView === viewName;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-current", active ? "page" : "false");
+  });
+  if (isDirectories) loadDirectories();
 }
 
 async function registerDevice(username, password) {
@@ -726,7 +747,13 @@ $("#setupForm").addEventListener("submit", async event => {
 });
 
 $("#refreshTimetableButton").addEventListener("click", refreshTimetableFromUntis);
-$("#accessTestButton").addEventListener("click", runWebUntisAccessTest);
+$("#directoryRefreshButton").addEventListener("click", () => loadDirectories(true));
+document.querySelectorAll("[data-app-view]").forEach(button => {
+  button.addEventListener("click", () => switchAppView(button.dataset.appView));
+});
+document.querySelectorAll("[data-directory-search]").forEach(input => {
+  input.addEventListener("input", () => renderDirectoryRows(input.dataset.directorySearch));
+});
 $("#refreshSubstitutionsButton").addEventListener("click", refreshCachedData);
 $("#pushToggleButton").addEventListener("click", togglePushNotifications);
 $("#weekBack").addEventListener("click", () => {
