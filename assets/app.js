@@ -168,7 +168,7 @@ function mergeLessons(baseLessons, substitutions) {
   const changes = substitutions || [];
   const used = new Set();
   const slot = item => [item.date, item.startTime, item.endTime].join("-");
-  const subjects = item => (item.subjects || item.originalSubjects?.map(x => x.id) || []).map(Number);
+  const subjects = item => { const ids = Array.isArray(item.subjects) ? item.subjects : []; const original = Array.isArray(item.originalSubjects) ? item.originalSubjects.map(x => x.id) : []; return (ids.length ? ids : original).map(Number); };
   const merged = base.map(item => {
     const candidates = changes.map((change, i) => ({ change, i }))
       .filter(x => !used.has(x.i) && slot(x.change) === slot(item));
