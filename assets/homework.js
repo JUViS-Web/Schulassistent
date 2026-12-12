@@ -78,7 +78,7 @@ function renderHomeworks() {
     list.append(card);
   }
 }
-async function loadHomeworks(force = false) {
+async function loadHomeworks(force = false, automatic = false) {
   if (homeworkBusy || (!force && homeworkLoaded)) return;
   const token = localStorage.getItem(HOMEWORK_TOKEN_KEY) || "";
   if (!token) {
@@ -112,7 +112,7 @@ async function loadHomeworks(force = false) {
     homeworkLoaded = true;
     renderHomeworks();
     homeworkStatus(
-      "Erfolgreich geprüft: " + result.homeworkCount + " WebUntis-Datensätze, " +
+      (automatic ? "Automatisch aktualisiert: " : "Erfolgreich geprüft: ") + result.homeworkCount + " WebUntis-Datensätze, " +
       homeworkItems.length + " Aufgaben mit Inhalt. Abruf: " +
       new Date(result.testedAt).toLocaleString("de-DE") + "."
     );
@@ -141,3 +141,19 @@ document.querySelectorAll("[data-app-view]").forEach(button => {
   });
 });
 homework$("#homeworkRefreshButton")?.addEventListener("click", () => loadHomeworks(true));
+
+// Aktualisiert die Anzeige zusätzlich im geöffneten Schulassistenten alle zehn Minuten.
+// Der serverseitige Zeitplan prüft unabhängig davon auch bei geschlossener App.
+window.setInterval(() => {
+  const appCard = homework$("#appCard");
+  if (document.visibilityState === "visible" && appCard && !appCard.hidden) {
+    loadHomeworks(true, true);
+  }
+}, 10 * 60 * 1000);
+
+document.addEventListener("visibilitychange", () => {
+  const appCard = homework$("#appCard");
+  if (document.visibilityState === "visible" && appCard && !appCard.hidden) {
+    loadHomeworks(true, true);
+  }
+});
