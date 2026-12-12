@@ -13,9 +13,9 @@
   <title>Schulassistent</title>
   <link rel="stylesheet" href="./assets/styles.css?v=20261211-14">
   <link rel="stylesheet" href="./assets/sync.css?v=20261211-12">
-  <link rel="stylesheet" href="./assets/homework.css?v=20261212-01">
+  <link rel="stylesheet" href="./assets/homework.css?v=20261212-01">\n  <link rel="stylesheet" href="./assets/exams.css?v=20261212-01">
   <script type="module" src="./assets/app.js?v=20261211-25"></script>
-  <script type="module" src="./assets/homework.js?v=20261212-02"></script>
+  <script type="module" src="./assets/homework.js?v=20261212-02"></script>\n  <script type="module" src="./assets/exams.js?v=20261212-01"></script>
 </head>
 <body>
   <main class="page-shell">
@@ -50,7 +50,7 @@
         </div>
         <nav class="app-navigation" aria-label="Hauptmenü">
           <button class="app-nav-button is-active" type="button" data-app-view="timetable">Stundenplan</button>
-          <button class="app-nav-button" type="button" data-app-view="homework">Hausaufgaben</button>
+          <button class="app-nav-button" type="button" data-app-view="homework">Hausaufgaben</button>\n          <button class="app-nav-button" type="button" data-app-view="exams">Prüfungstermine</button>
           <button class="app-nav-button" type="button" data-app-view="directories">Verzeichnisse</button>
           <button class="app-nav-button" type="button" data-app-view="otherTimetables">Weitere Stundenpläne</button>
         </nav>
@@ -88,7 +88,7 @@
           <p class="homework-count" id="homeworkCount">Noch nicht geladen</p>
           <div class="homework-list" id="homeworkList" aria-live="polite"></div>
         </section>
-        <section class="app-view directories-view" id="directoriesSection" hidden>
+        <section class="app-view exams-view" id="examsSection" hidden>\n          <div class="exams-toolbar">\n            <div><span class="eyebrow">DEINE SCHULTERMINE</span><h2>Prüfungstermine</h2><p>Alle kommenden Klassenarbeiten, Tests und sonstigen Prüfungen aus deinem WebUntis-Konto – chronologisch sortiert.</p></div>\n            <button class="secondary-button" id="examsRefreshButton" type="button">Prüfungstermine aktualisieren</button>\n          </div>\n          <p class="exams-status" id="examsStatus" role="status" aria-live="polite">Öffne diesen Bereich, um Prüfungstermine aus WebUntis zu laden.</p>\n          <p class="exams-count" id="examsCount">Noch nicht geladen</p>\n          <div class="exams-list" id="examsList" aria-live="polite"></div>\n        </section>\n        <section class="app-view directories-view" id="directoriesSection" hidden>
           <div class="directories-heading">
             <div>
               <span class="eyebrow">WEBUNTIS-STAMMDATEN</span>
