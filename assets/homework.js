@@ -5,6 +5,16 @@ let homeworkLoaded = false;
 let homeworkBusy = false;
 let homeworkItems = [];
 
+function homeworkTodayKey() {
+  const now = new Date();
+  return now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+}
+function homeworkDateKey(value) {
+  const raw = String(value ?? "");
+  if (/^\\d{8}$/.test(raw)) return Number(raw);
+  const match = raw.match(/^(\\d{4})-(\\d{2})-(\\d{2})/);
+  return match ? Number(match[1] + match[2] + match[3]) : null;
+}
 function homeworkDate(value) {
   const raw = String(value ?? "");
   if (!/^\d{8}$/.test(raw)) return "Ohne Datum";
@@ -94,7 +104,11 @@ async function loadHomeworks(force = false) {
       error.detail = result.detail || "";
       throw error;
     }
-    homeworkItems = Array.isArray(result.homeworks) ? result.homeworks : [];
+    const today = homeworkTodayKey();
+    homeworkItems = (Array.isArray(result.homeworks) ? result.homeworks : []).filter(item => {
+      const dueDate = homeworkDateKey(item.dueDate);
+      return dueDate === null || dueDate >= today;
+    });
     homeworkLoaded = true;
     renderHomeworks();
     homeworkStatus(
