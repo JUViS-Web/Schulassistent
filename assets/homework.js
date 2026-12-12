@@ -7,13 +7,13 @@ let homeworkItems = [];
 
 function homeworkDate(value) {
   const raw = String(value ?? "");
-  if (!/^\\d{8}$/.test(raw)) return "Ohne Datum";
+  if (!/^\d{8}$/.test(raw)) return "Ohne Datum";
   return new Date(Number(raw.slice(0,4)), Number(raw.slice(4,6))-1, Number(raw.slice(6,8)))
     .toLocaleDateString("de-DE", { weekday:"short", day:"2-digit", month:"2-digit", year:"numeric" });
 }
 function homeworkTime(value) {
   const raw = String(value ?? "").padStart(4, "0");
-  return /^\\d{4}$/.test(raw) ? raw.slice(0,2) + ":" + raw.slice(2) : "";
+  return /^\d{4}$/.test(raw) ? raw.slice(0,2) + ":" + raw.slice(2) : "";
 }
 function homeworkStatus(message, isError = false) {
   const node = homework$("#homeworkStatus");
