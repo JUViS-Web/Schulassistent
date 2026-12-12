@@ -1,4 +1,4 @@
-.homework-toolbar{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:8px 0 16px}
+.app-navigation{overflow-x:auto;scrollbar-width:thin}\n.app-nav-button{min-width:max-content}\n.homework-toolbar{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:8px 0 16px}
 .homework-toolbar h2{margin:5px 0;font-size:clamp(22px,3vw,29px);letter-spacing:-.035em}
 .homework-toolbar p{margin:0;color:var(--muted);font-size:13px;line-height:1.55}
 .homework-toolbar button{flex:0 0 auto}
