@@ -48,7 +48,7 @@ function renderHomeworks() {
     card.className = "homework-card" + (item.completed ? " is-completed" : "");
     const head = document.createElement("div");
     head.className = "homework-card-head";
-    const subject = (item.lesson?.subjects || []).join(", ") || item.lesson?.lessonText || "Hausaufgabe";
+    const subject = item.subject || (item.lesson?.subjects || []).join(", ") || item.lesson?.lessonText || "Fach nicht übermittelt";
     homeworkCell(head, "h3", "homework-subject", subject);
     homeworkCell(head, "span", "homework-due", item.dueDate ? "Fällig: " + homeworkDate(item.dueDate) : "Kein Abgabetermin");
     card.append(head);
