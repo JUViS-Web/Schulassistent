@@ -156,6 +156,7 @@ function showApp() {
   document.body.classList.add("app-active");
   $("#setupCard").hidden = true;
   $("#appCard").hidden = false;
+  switchAppView("dashboard");
 }
 function startRefreshTimer() {
   stopRefreshTimer();
