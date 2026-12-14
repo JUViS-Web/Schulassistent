@@ -1,4 +1,4 @@
-name: Deploy Schulassistent to GitHub Pages
+name: Deploy Untis Life to GitHub Pages
 
 on:
   push:
