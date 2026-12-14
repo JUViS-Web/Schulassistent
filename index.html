@@ -48,12 +48,31 @@
           <div><span class="eyebrow">DEIN SCHULALLTAG</span><h2>Dein Stundenplan</h2><p id="syncStatus">Daten werden geladen …</p></div>
           <span class="online-dot" aria-label="Gerät verbunden"></span>
         </div>
-        <nav class="app-navigation" aria-label="Hauptmenü">
-          <button class="app-nav-button is-active" type="button" data-app-view="timetable">Stundenplan</button>
-          <button class="app-nav-button" type="button" data-app-view="homework">Hausaufgaben</button>\n          <button class="app-nav-button" type="button" data-app-view="exams">Prüfungstermine</button>
-          <button class="app-nav-button" type="button" data-app-view="directories">Verzeichnisse</button>
-          <button class="app-nav-button" type="button" data-app-view="otherTimetables">Weitere Stundenpläne</button>
+        <nav class="app-navigation" aria-label="Hauptnavigation">
+          <button class="app-nav-button is-active" type="button" data-app-view="dashboard"><span class="nav-icon">⌂</span><span>Start</span></button>
+          <button class="app-nav-button" type="button" data-app-view="timetable"><span class="nav-icon">▦</span><span>Stundenplan</span></button>
+          <button class="app-nav-button" type="button" data-app-view="homework"><span class="nav-icon">▤</span><span>Aufgaben</span></button>
+          <button class="app-nav-button" type="button" data-app-view="more"><span class="nav-icon">•••</span><span>Mehr</span></button>
         </nav>
+        <section class="app-view dashboard-view" id="dashboardSection">
+          <div class="dashboard-welcome"><span class="eyebrow">UNTIS LIFE</span><h2>Dein Schultag auf einen Blick.</h2><p>Alles Wichtige für deinen Schulalltag an einem Ort.</p></div>
+          <div class="dashboard-grid">
+            <button class="dashboard-tile dashboard-primary" type="button" data-app-view="timetable"><span class="dashboard-tile-icon">▦</span><span class="dashboard-tile-copy"><strong>Stundenplan</strong><small>Deine Unterrichtswoche</small></span><span class="dashboard-chevron">›</span></button>
+            <button class="dashboard-tile" type="button" data-app-view="homework"><span class="dashboard-tile-icon">▤</span><span class="dashboard-tile-copy"><strong>Hausaufgaben</strong><small>Offene Aufgaben im Blick</small></span><span class="dashboard-chevron">›</span></button>
+            <button class="dashboard-tile" type="button" data-app-view="exams"><span class="dashboard-tile-icon">▣</span><span class="dashboard-tile-copy"><strong>Prüfungstermine</strong><small>Bevorstehende Prüfungen</small></span><span class="dashboard-chevron">›</span></button>
+            <button class="dashboard-tile" type="button" data-app-view="more"><span class="dashboard-tile-icon">•••</span><span class="dashboard-tile-copy"><strong>Weitere Funktionen</strong><small>Verzeichnisse und Einstellungen</small></span><span class="dashboard-chevron">›</span></button>
+          </div>
+          <div class="dashboard-note"><span class="dashboard-note-mark"></span><span>Deine Daten werden über deine WebUntis-Verbindung synchronisiert.</span></div>
+        </section>
+        <section class="app-view more-view" id="moreSection" hidden>
+          <div class="view-heading"><span class="eyebrow">UNTIS LIFE</span><h2>Weitere Funktionen</h2><p>Zusätzliche Bereiche und Informationen deiner Schul-App.</p></div>
+          <div class="more-list">
+            <button class="more-row" type="button" data-app-view="exams"><span class="more-row-icon">▣</span><span><strong>Prüfungstermine</strong><small>Klassenarbeiten und Tests</small></span><b>›</b></button>
+            <button class="more-row" type="button" data-app-view="directories"><span class="more-row-icon">▤</span><span><strong>Verzeichnisse</strong><small>Lehrkräfte und Klassen</small></span><b>›</b></button>
+            <button class="more-row" type="button" data-app-view="otherTimetables"><span class="more-row-icon">▦</span><span><strong>Weitere Stundenpläne</strong><small>Klassenpläne und Berechtigungen</small></span><b>›</b></button>
+            <div class="more-row more-static"><span class="more-row-icon">↻</span><span><strong>WebUntis-Synchronisierung</strong><small>Automatische Aktualisierung und Push-Mitteilungen</small></span></div>
+          </div>
+        </section>
         <section class="app-view" id="timetableSection">
         <div class="test-panel">
           <div><h3>WebUntis-Verbindung</h3><p>Der Stundenplan wird beim Öffnen aktualisiert. Der Vertretungsplan wird serverseitig alle fünf Minuten abgerufen – auch wenn diese App geschlossen ist.</p></div>
