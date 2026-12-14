@@ -4,15 +4,15 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f4f6fa",
-  "theme_color": "#f4f6fa",
+  "background_color": "#100b11",
+  "theme_color": "#26091f",
   "description": "Dein persönlicher Stundenplan und Schulalltag.",
   "icons": [
     {
-      "src": "./assets/schulassistent-icon.svg",
+      "src": "./assets/untis-life-icon.svg?v=20261214-01",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }
