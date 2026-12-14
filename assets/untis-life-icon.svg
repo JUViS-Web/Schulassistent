@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#210817"/><stop offset=".55" stop-color="#12050f"/><stop offset="1" stop-color="#2a0921"/></linearGradient>
+ <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a83c83"/><stop offset="1" stop-color="#4b0d3b"/></linearGradient>
+ <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#e8e4e9"/></linearGradient>
+ <clipPath id="clip"><rect x="50" y="50" width="924" height="924" rx="210"/></clipPath>
+</defs>
+<g clip-path="url(#clip)">
+ <rect width="1024" height="1024" fill="url(#bg)"/>
+ <path d="M-40 800 Q240 560 500 690 T1080 500 V1080 H-40Z" fill="#4a0d39" opacity=".28"/>
+ <path d="M-40 250 Q250 90 500 210 T1080 80" fill="none" stroke="#8f286d" stroke-width="150" opacity=".12"/>
+ <rect x="50" y="50" width="924" height="924" rx="210" fill="none" stroke="url(#edge)" stroke-width="13"/>
+ <text x="512" y="565" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="510" font-weight="800" letter-spacing="-48" fill="url(#shine)">un</text>
+ <text x="512" y="770" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="190" font-weight="500" letter-spacing="-5" fill="url(#shine)">Life</text>
+</g></svg>
