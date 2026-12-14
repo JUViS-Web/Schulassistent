@@ -111,7 +111,7 @@ async function togglePushNotifications() {
     const isStandalone = window.matchMedia("(display-mode: standalone)").matches ||
       navigator.standalone === true;
     if (isAppleMobile && !isStandalone) {
-      throw new Error("Auf iPhone und iPad muss der Schulassistent zuerst über „Zum Home-Bildschirm“ installiert werden. Öffne anschließend die App und aktiviere Push dort.");
+      throw new Error("Auf iPhone und iPad muss Untis Life zuerst über „Zum Home-Bildschirm“ installiert werden. Öffne anschließend die App und aktiviere Push dort.");
     }
     // iOS verlangt die Berechtigungsabfrage unmittelbar aus der Nutzeraktion.
     const permissionPromise = Notification.permission === "default"
