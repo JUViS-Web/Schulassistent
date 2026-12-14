@@ -1,10 +1,10 @@
 self.addEventListener("push", event => {
   let payload = {};
   try { payload = event.data ? event.data.json() : {}; } catch (_) {}
-  const title = payload.title || "Schulassistent";
+  const title = payload.title || "Untis Life";
   const options = {
     body: payload.body || "Es gibt neue Informationen für deinen Schultag.",
-    tag: payload.tag || "schulassistent-notification",
+    tag: payload.tag || "untis-life-notification",
     data: { url: payload.url || "https://juvis-web.github.io/Schulassistent/" },
     renotify: true
   };
