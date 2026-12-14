@@ -421,3 +421,93 @@ body.app-active .timetable-lesson {
  .directory-table th{background:#25344d;color:#c1cce0}
  .directory-table td{color:#edf1fa;border-color:#35435b}
 }
+
+
+/* Untis Life – neues Plum-Branding */
+:root {
+  color-scheme: light;
+  --muted: #766b76;
+  --line: #eadde7;
+  --blue: #741b58;
+  --blue-dark: #53113f;
+  --brand-plum: #741b58;
+  --brand-plum-dark: #26091f;
+  --brand-plum-soft: #f2e5ef;
+}
+body {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(116,27,88,.12), transparent 38%),
+    #faf6f9;
+}
+.brand { color: #281321; }
+.brand-mark { background: var(--brand-plum-dark); }
+.brand-logo { width: 43px; height: 43px; border-radius: 13px; object-fit: cover; display: block; }
+.mini-mark-logo { width: 46px; height: 46px; border-radius: 14px; object-fit: cover; flex: 0 0 auto; }
+.eyebrow { color: var(--brand-plum); }
+.intro h1 span { color: #8a3c70; }
+.auth-card, .session-card {
+  border-color: rgba(224,203,219,.9);
+  box-shadow: 0 18px 55px rgba(67,20,52,.09);
+}
+input:focus { border-color: #a45a8d; box-shadow: 0 0 0 3px rgba(116,27,88,.13); }
+.primary-button { background: var(--brand-plum); }
+.primary-button:hover { background: var(--brand-plum-dark); }
+.text-button, .status-message { color: var(--brand-plum); }
+.secondary-button, .week-nav-button {
+  color: #68164e;
+  background: #f1e3ee;
+}
+.secondary-button:hover, .week-nav-button:hover { background: #e8d2e3; }
+.app-navigation { background: #f4eaf2; border-color: #ead8e6; }
+.app-nav-button.is-active {
+  background: #fff;
+  color: #68164e;
+  box-shadow: 0 2px 8px rgba(74,20,57,.10);
+}
+.directory-symbol { background: #f1e3ee; color: #68164e; }
+.timetable-corner, .timetable-header { background: #f3e8f1; color: #4a2940; }
+.timetable-lesson { border-color: #e1c9dc; border-left-color: #8a3c70; background: #f7edf5; color: #382334; }
+.timetable-lesson span { color: #796579; }
+.double-period-label { background: rgba(116,27,88,.10); color: #68164e !important; }
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    color: #f7eff5;
+    background: #100b11;
+    --muted: #b7a9b5;
+    --line: #392637;
+    --blue: #d58abd;
+    --blue-dark: #a64e88;
+  }
+  body {
+    background:
+      radial-gradient(ellipse at 16% 0%, rgba(116,27,88,.30), transparent 42%),
+      #100b11;
+  }
+  .brand { color: #f7eff5; }
+  .auth-card, .session-card {
+    background: rgba(29,17,28,.96);
+    border-color: #432b40;
+    box-shadow: 0 18px 55px rgba(0,0,0,.32);
+  }
+  .intro h1 span { color: #d58abd; }
+  label { color: #eadce7; }
+  input { color: #f7eff5; background: #1b111b; border-color: #4a3447; }
+  .test-panel { background: #211522; border-color: #493247; }
+  .secondary-button, .week-nav-button { color: #f5d9ec; background: #4a2040; }
+  .secondary-button:hover, .week-nav-button:hover { background: #602650; }
+  .app-navigation { background: #211522; border-color: #493247; }
+  .app-nav-button.is-active { background: #542044; color: #fff0fa; }
+  .directory-card { background: #211522; border-color: #493247; }
+  .directory-symbol { background: #4a2040; color: #f5d9ec; }
+  .directory-table th { background: #352136; color: #ddcbd9; }
+  .directory-table td { color: #f7eff5; border-color: #493247; }
+  .timetable-scroll { background: #1b111b; }
+  .timetable-corner, .timetable-header { background: #392337; color: #f4e5ef; }
+  .timetable-time { background: #281829; }
+  .timetable-lesson { background: #392239; border-color: #58344f; border-left-color: #c47aaa; color: #f8edf5; }
+  .timetable-lesson span { color: #d1bbcd; }
+  .double-period-label { background: rgba(213,138,189,.16); color: #f0cce3 !important; }
+  .footer { border-color: #392637; }
+  .security-note { border-color: #392637; }
+}
