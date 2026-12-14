@@ -6,13 +6,19 @@
   "display": "standalone",
   "background_color": "#100b11",
   "theme_color": "#26091f",
-  "description": "Dein persönlicher Stundenplan und Schulalltag.",
+  "description": "Untis Life – dein persönlicher Stundenplan und Schulalltag",
   "icons": [
     {
-      "src": "./assets/untis-life-icon.svg?v=20261214-01",
+      "src": "./assets/untis-life-apple-touch-icon.png?v=20261214-02",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/untis-life-icon.svg?v=20261214-02",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }

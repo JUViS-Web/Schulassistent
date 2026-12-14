@@ -84,7 +84,7 @@ async function updatePushStatus() {
     return;
   }
   try {
-    const registration = await navigator.serviceWorker.register("./sw.js?v=20261214-01");
+    const registration = await navigator.serviceWorker.register("./sw.js?v=20261214-02");
     const subscription = await registration.pushManager.getSubscription();
     button.disabled = false;
     button.textContent = subscription ? "Push deaktivieren" : "Push aktivieren";
@@ -117,7 +117,7 @@ async function togglePushNotifications() {
     const permissionPromise = Notification.permission === "default"
       ? Notification.requestPermission()
       : Promise.resolve(Notification.permission);
-    const registration = await navigator.serviceWorker.register("./sw.js?v=20261214-01");
+    const registration = await navigator.serviceWorker.register("./sw.js?v=20261214-02");
     const existing = await registration.pushManager.getSubscription();
     if (existing) {
       await api("delete_push_subscription");
