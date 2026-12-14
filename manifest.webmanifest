@@ -1,12 +1,12 @@
 {
-  "name": "Schulassistent",
-  "short_name": "Schulassistent",
+  "name": "Untis Life",
+  "short_name": "Untis Life",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f4f6fa",
   "theme_color": "#f4f6fa",
-  "description": "Persönlicher Stundenplan und Schulalltag.",
+  "description": "Dein persönlicher Stundenplan und Schulalltag.",
   "icons": [
     {
       "src": "./assets/schulassistent-icon.svg",
