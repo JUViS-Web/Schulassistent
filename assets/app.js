@@ -330,17 +330,26 @@ async function loadDirectories(force = false) {
   }
 }
 function switchAppView(viewName) {
-  const isDirectories = viewName === "directories";
-  const isOtherTimetables = viewName === "otherTimetables";
-  $("#timetableSection").hidden = isDirectories || isOtherTimetables;
-  $("#directoriesSection").hidden = !isDirectories;
-  $("#otherTimetablesSection").hidden = !isOtherTimetables;
-  document.querySelectorAll("[data-app-view]").forEach(button => {
-    const active = button.dataset.appView === viewName;
+  const sections = {
+    dashboard: "dashboardSection",
+    timetable: "timetableSection",
+    homework: "homeworkSection",
+    exams: "examsSection",
+    more: "moreSection",
+    directories: "directoriesSection",
+    otherTimetables: "otherTimetablesSection"
+  };
+  Object.entries(sections).forEach(([name, id]) => {
+    const node = $("#" + id);
+    if (node) node.hidden = name !== viewName;
+  });
+  document.querySelectorAll(".app-navigation [data-app-view]").forEach(button => {
+    const active = button.dataset.appView === viewName ||
+      (viewName === "directories" || viewName === "otherTimetables" || viewName === "exams") && button.dataset.appView === "more";
     button.classList.toggle("is-active", active);
     button.setAttribute("aria-current", active ? "page" : "false");
   });
-  if (isDirectories) loadDirectories();
+  if (viewName === "directories") loadDirectories();
 }
 
 async function registerDevice(username, password) {
